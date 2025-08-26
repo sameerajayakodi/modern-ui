@@ -38,7 +38,6 @@ export type template = {
 };
 
 export type wording = {
-  enable: boolean;
   font: string;
   style: string;
   color: string;
@@ -52,7 +51,6 @@ export type background = {
 };
 
 export type image = {
-  enable: boolean;
   src: string;
   width: number;
   height: number;
