@@ -4,6 +4,7 @@ import Loadable from "./RouteLoad/Loadable";
 import { lazy } from "react";
 import { Logout } from ".";
 import { hasPermission } from "../MainLayout/SideBar/MenuList";
+import EmptyLayout from "../MinimalLayout/empty-layout";
 
 const TemplateMessage = Loadable(lazy(() => import("../Configurations/MessageConfigurations")));
 const Users = Loadable(lazy(() => import("../UserManagement/Users/index")));
@@ -15,6 +16,7 @@ const UnauthorizedAccess = Loadable(lazy(() => import("../../utils/ui-components
 const DashBoard = Loadable(lazy(() => import("../Dashboard/AdminDashboard/index")));
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
+const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
 
 function AuthorizedRoutes(permission: string) {
   const protectedRoutes = [
@@ -68,6 +70,16 @@ function AuthorizedRoutes(permission: string) {
       path: "/",
       element: <MainLayout />,
       children: protectedRoutes,
+    },
+    {
+      path: "/public",
+      element: <EmptyLayout />,
+      children: [
+        {
+          path: "",
+          element: <FinalView />,
+        },
+      ],
     },
     {
       path: "unauthorized",
