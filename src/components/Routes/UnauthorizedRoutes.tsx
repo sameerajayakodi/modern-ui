@@ -4,6 +4,8 @@ import { lazy } from "react";
 import Loadable from "./RouteLoad/Loadable";
 import { Navigate } from "react-router-dom";
 import MinimalLayout from "../MinimalLayout";
+import { element } from "prop-types";
+import EmptyLayout from "../MinimalLayout/empty-layout";
 // import LocationTrackingGoogleMap from "../LocationTracking/TrackingGoogleMap";
 
 const Login = Loadable(lazy(() => import("../Authentication/authentication/login")));
@@ -14,6 +16,7 @@ const LocationTracking = Loadable(lazy(() => import("../LocationTracking")));
 const UserNameEnter = Loadable(lazy(() => import("../Authentication/verification/enter-mobile")));
 const ForgotPasswordVerification = Loadable(lazy(() => import("../Authentication/verification/verify-pwd")));
 const ResetPassword = Loadable(lazy(() => import("../ResetUserPassword/resetPassword")));
+const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
 
 // ==============================|| AUTHENTICATION ROUTING ||============================== //
 
@@ -88,6 +91,16 @@ function UnauthorizedRoutes(token: string) {
               element: <LocationTrackingFailure />,
             },
           ],
+    },
+    {
+      path: "/public",
+      element: <EmptyLayout />,
+      children: [
+        {
+          path: "",
+          element: <FinalView />,
+        },
+      ],
     },
     {
       path: "*",
