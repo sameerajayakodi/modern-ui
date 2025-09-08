@@ -1,14 +1,15 @@
 import PropTypes from "prop-types";
 
 // material-ui
-import { useTheme } from "@mui/material/styles";
 import { Divider, List, Typography, useMediaQuery } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 
 // project imports
-import NavItem from "../NavItem";
-import NavCollapse from "../NavCollapse";
 import { useSelector } from "react-redux";
-import { hasPermission } from "..";
+
+import { hasPermission } from "../../../../../utils/utils";
+import NavCollapse from "../NavCollapse";
+import NavItem from "../NavItem";
 
 // ==============================|| SIDEBAR MENU LIST GROUP ||============================== //
 
@@ -24,13 +25,20 @@ const NavGroup = ({ item, permission }: any) => {
         return (
           hasPermission(permission || "", item?.permissionIndex || []) &&
           hasPermission(permission || "", menu?.permissionIndex || []) && (
-            <NavCollapse key={menu.id} menu={menu} permission={permission || ""} level={1} />
+            <NavCollapse
+              key={menu.id}
+              menu={menu}
+              permission={permission || ""}
+              level={1}
+            />
           )
         );
       case "item":
         return (
           hasPermission(permission || "", item?.permissionIndex || []) &&
-          hasPermission(permission || "", menu?.permissionIndex || []) && <NavItem key={menu.id} item={menu} level={1} />
+          hasPermission(permission || "", menu?.permissionIndex || []) && (
+            <NavItem key={menu.id} item={menu} level={1} />
+          )
         );
       default:
         return (
@@ -46,10 +54,20 @@ const NavGroup = ({ item, permission }: any) => {
       <List
         subheader={
           item.title && (
-            <Typography variant="caption" sx={{ ...theme.typography.menuCaption }} display="block" gutterBottom>
+            <Typography
+              variant="caption"
+              sx={{ ...theme.typography.menuCaption }}
+              display="block"
+              gutterBottom
+            >
               {(matchUpMd ? (drawerOpened ? true : false) : true) && item.title}
               {item.caption && (
-                <Typography variant="caption" sx={{ ...theme.typography.subMenuCaption }} display="block" gutterBottom>
+                <Typography
+                  variant="caption"
+                  sx={{ ...theme.typography.subMenuCaption }}
+                  display="block"
+                  gutterBottom
+                >
                   {item.caption}
                 </Typography>
               )}

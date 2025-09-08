@@ -2,21 +2,23 @@
 import { Typography } from "@mui/material";
 
 // project imports
-import NavGroup from "./NavGroup";
-import menuItem from "../../menu-items/index";
 import { usePermissionContext } from "../../../../App";
 
-// ==============================|| SIDEBAR MENU LIST ||============================== //
-export function hasPermission(permissions, indexes) {
-  return indexes.some((index) => permissions[index] === "1");
-}
+import { hasPermission } from "../../../../utils/utils";
+import menuItem from "../../menu-items/index";
+import NavGroup from "./NavGroup";
+
 const MenuList = () => {
   const { permission } = usePermissionContext();
 
   const navItems = menuItem.items.map((item: any) => {
     switch (item.type) {
       case "group":
-        return hasPermission(permission || "", item?.permissionIndex || []) && <NavGroup key={item.id} item={item} permission={permission || ""} />;
+        return (
+          hasPermission(permission || "", item?.permissionIndex || []) && (
+            <NavGroup key={item.id} item={item} permission={permission || ""} />
+          )
+        );
       default:
         return (
           <Typography key={item.id} variant="h6" color="error" align="center">

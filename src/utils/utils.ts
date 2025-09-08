@@ -1,7 +1,11 @@
-import { SECRET_KEY } from "../store/constants";
 import CryptoJS from "crypto-js";
 import * as Yup from "yup";
+import { SECRET_KEY } from "../store/constants";
 
+
+export function hasPermission(permissions, indexes) {
+  return indexes.some((index) => permissions[index] === "1");
+}
 /**
  * Password validator for login pages
  */
@@ -57,6 +61,7 @@ export function formatMobile(mobile) {
 
   return mobile;
 }
+
 
 // fromat comma separeted mobile number string to 880XXxxxxxxx format string
 export function formatMobileNumberString(numberString) {

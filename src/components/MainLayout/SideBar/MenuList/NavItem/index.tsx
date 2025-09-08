@@ -1,11 +1,21 @@
 import PropTypes from "prop-types";
 import { forwardRef, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 
 // material-ui
+import {
+  Avatar,
+  Chip,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  Zoom,
+} from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Avatar, Chip, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography, useMediaQuery, Zoom } from "@mui/material";
 
 // project imports
 import { MENU_OPEN, SET_MENU } from "../../../../../redux/actions/actions";
@@ -28,8 +38,14 @@ const NavItem = ({ item, level }: any) => {
   ) : (
     <FiberManualRecordIcon
       sx={{
-        width: customization.isOpen.findIndex((id: any) => id === item?.id) > -1 ? 8 : 6,
-        height: customization.isOpen.findIndex((id: any) => id === item?.id) > -1 ? 8 : 6,
+        width:
+          customization.isOpen.findIndex((id: any) => id === item?.id) > -1
+            ? 8
+            : 6,
+        height:
+          customization.isOpen.findIndex((id: any) => id === item?.id) > -1
+            ? 8
+            : 6,
       }}
       fontSize={level > 0 ? "inherit" : "medium"}
     />
@@ -41,7 +57,9 @@ const NavItem = ({ item, level }: any) => {
   }
 
   let listItemProps: any = {
-    component: forwardRef((props, ref: any) => <Link ref={ref} {...props} to={item.url} target={itemTarget} />),
+    component: forwardRef((props, ref: any) => (
+      <Link ref={ref} {...props} to={item.url} target={itemTarget} />
+    )),
   };
   if (item?.external) {
     listItemProps = { component: "a", href: item.url, target: itemTarget };
@@ -73,7 +91,9 @@ const NavItem = ({ item, level }: any) => {
         pl: "13px",
         // pl: `${level * 24}px`,
       }}
-      selected={customization.isOpen.findIndex((id: any) => id === item.id) > -1}
+      selected={
+        customization.isOpen.findIndex((id: any) => id === item.id) > -1
+      }
       onClick={() => itemHandler(item.id)}
     >
       <ListItemIcon sx={{ my: "auto", minWidth: !item?.icon ? 18 : 36 }}>
@@ -95,13 +115,25 @@ const NavItem = ({ item, level }: any) => {
       {(matchUpMd ? (drawerOpened ? true : false) : true) && (
         <ListItemText
           primary={
-            <Typography variant={customization.isOpen.findIndex((id: any) => id === item.id) > -1 ? "h5" : "body1"} color="inherit">
+            <Typography
+              variant={
+                customization.isOpen.findIndex((id: any) => id === item.id) > -1
+                  ? "h5"
+                  : "body1"
+              }
+              color="inherit"
+            >
               {item.title}
             </Typography>
           }
           secondary={
             item.caption && (
-              <Typography variant="caption" sx={{ ...theme.typography.subMenuCaption }} display="block" gutterBottom>
+              <Typography
+                variant="caption"
+                sx={{ ...theme.typography.subMenuCaption }}
+                display="block"
+                gutterBottom
+              >
                 {item.caption}
               </Typography>
             )

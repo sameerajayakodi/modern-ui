@@ -55,9 +55,9 @@ const icons = {
 
 // ==============================|| UTILITIES MENU ITEMS ||============================== //
 
-const reports = {
+const analytics = {
   id: "Reports",
-  title: "reports",
+  title: "Analytics",
   type: "group",
   permissionIndex: [1],
   children: [
@@ -100,4 +100,4 @@ const reports = {
   ],
 };
 
-export default reports;
+export default analytics;

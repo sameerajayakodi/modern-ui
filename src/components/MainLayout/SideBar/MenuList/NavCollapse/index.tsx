@@ -3,15 +3,23 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 
 // material-ui
+import {
+  Collapse,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Typography,
+  useMediaQuery,
+} from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Collapse, List, ListItemButton, ListItemIcon, ListItemText, Typography, useMediaQuery } from "@mui/material";
 
 // project imports
 import NavItem from "../NavItem";
 
 // assets
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
-import { hasPermission } from "..";
+import { hasPermission } from "../../../../../utils/utils";
 
 // ==============================|| SIDEBAR MENU LIST COLLAPSE ITEMS ||============================== //
 
@@ -33,9 +41,17 @@ const NavCollapse = ({ menu, level, permission }: any) => {
   const menus = menu.children?.map((item: any) => {
     switch (item.type) {
       case "collapse":
-        return hasPermission(permission || "", item?.permissionIndex || []) && <NavCollapse key={item.id} menu={item} level={level + 1} />;
+        return (
+          hasPermission(permission || "", item?.permissionIndex || []) && (
+            <NavCollapse key={item.id} menu={item} level={level + 1} />
+          )
+        );
       case "item":
-        return hasPermission(permission || "", item?.permissionIndex || []) && <NavItem key={item.id} item={item} level={level + 1} />;
+        return (
+          hasPermission(permission || "", item?.permissionIndex || []) && (
+            <NavItem key={item.id} item={item} level={level + 1} />
+          )
+        );
       default:
         return (
           <Typography key={item.id} variant="h6" color="error" align="center">
@@ -71,17 +87,28 @@ const NavCollapse = ({ menu, level, permission }: any) => {
         selected={selected === menu.id}
         onClick={handleClick}
       >
-        <ListItemIcon sx={{ my: "auto", minWidth: !menu.icon ? 18 : 36 }}>{menuIcon}</ListItemIcon>
+        <ListItemIcon sx={{ my: "auto", minWidth: !menu.icon ? 18 : 36 }}>
+          {menuIcon}
+        </ListItemIcon>
         {(matchUpMd ? (drawerOpened ? true : false) : true) && (
           <ListItemText
             primary={
-              <Typography variant={selected === menu.id ? "h5" : "body1"} color="inherit" sx={{ my: "auto" }}>
+              <Typography
+                variant={selected === menu.id ? "h5" : "body1"}
+                color="inherit"
+                sx={{ my: "auto" }}
+              >
                 {menu.title}
               </Typography>
             }
             secondary={
               menu.caption && (
-                <Typography variant="caption" sx={{ ...theme.typography.subMenuCaption }} display="block" gutterBottom>
+                <Typography
+                  variant="caption"
+                  sx={{ ...theme.typography.subMenuCaption }}
+                  display="block"
+                  gutterBottom
+                >
                   {menu.caption}
                 </Typography>
               )

@@ -1,19 +1,32 @@
+import { lazy } from "react";
 import { Navigate } from "react-router-dom";
+import { Logout } from ".";
 import MainLayout from "../MainLayout";
 import Loadable from "./RouteLoad/Loadable";
-import { lazy } from "react";
-import { Logout } from ".";
-import { hasPermission } from "../MainLayout/SideBar/MenuList";
+
+import { hasPermission } from "../../utils/utils";
 import EmptyLayout from "../MinimalLayout/empty-layout";
 
-const TemplateMessage = Loadable(lazy(() => import("../Configurations/MessageConfigurations")));
+const TemplateMessage = Loadable(
+  lazy(() => import("../Configurations/MessageConfigurations"))
+);
 const Users = Loadable(lazy(() => import("../UserManagement/Users/index")));
 const Roles = Loadable(lazy(() => import("../UserManagement/Roles/index")));
-const LocationTracker = Loadable(lazy(() => import("../LocationManagement/LocationTracker/index")));
-const MessageHistory = Loadable(lazy(() => import("../LocationManagement/Messaging/index")));
-const LocationList = Loadable(lazy(() => import("../LocationManagement/Messaging/LocationList")));
-const UnauthorizedAccess = Loadable(lazy(() => import("../../utils/ui-components/UnauthorizedAccess")));
-const DashBoard = Loadable(lazy(() => import("../Dashboard/AdminDashboard/index")));
+const LocationTracker = Loadable(
+  lazy(() => import("../LocationManagement/LocationTracker/index"))
+);
+const MessageHistory = Loadable(
+  lazy(() => import("../LocationManagement/Messaging/index"))
+);
+const LocationList = Loadable(
+  lazy(() => import("../LocationManagement/Messaging/LocationList"))
+);
+const UnauthorizedAccess = Loadable(
+  lazy(() => import("../../utils/ui-components/UnauthorizedAccess"))
+);
+const DashBoard = Loadable(
+  lazy(() => import("../Dashboard/AdminDashboard/index"))
+);
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
@@ -59,7 +72,8 @@ function AuthorizedRoutes(permission: string) {
   ].filter(Boolean); // Remove any `false` entries
 
   // Get the first allowed route's path
-  const defaultPath = protectedRoutes.length > 0 ? protectedRoutes[0].path : "unauthorized";
+  const defaultPath =
+    protectedRoutes.length > 0 ? protectedRoutes[0].path : "unauthorized";
 
   return [
     {
