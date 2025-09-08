@@ -1,7 +1,7 @@
-import AssessmentIcon from "@mui/icons-material/Assessment";
+import BarChartIcon from "@mui/icons-material/BarChart";
 
 const icons = {
-  campaign_report: <AssessmentIcon />,
+  campaign_report: <BarChartIcon />,
   reward_log: (
     <svg
       xmlns="http://www.w3.org/2000/svg"

@@ -1,6 +1,5 @@
-import React from "react";
-import { useField } from "formik";
 import { TextField } from "@mui/material";
+import { useField } from "formik";
 
 const TextFieldWrapper = ({ name, ...otherProps }) => {
   const [field, mata] = useField(name);
@@ -17,12 +16,7 @@ const TextFieldWrapper = ({ name, ...otherProps }) => {
     configTextfield.helperText = mata.error;
   }
 
-  return (
-    <TextField
-      {...configTextfield}
-      margin="dense"
-    />
-  );
+  return <TextField {...configTextfield} margin="dense" />;
 };
 
 export default TextFieldWrapper;

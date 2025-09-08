@@ -1,7 +1,7 @@
-import GridViewIcon from "@mui/icons-material/GridView";
+import MemoryIcon from "@mui/icons-material/Memory";
 
 const icons = {
-  dashboard: <GridViewIcon />,
+  dashboard: <MemoryIcon />,
   overview: (
     <svg
       fill="#000000"

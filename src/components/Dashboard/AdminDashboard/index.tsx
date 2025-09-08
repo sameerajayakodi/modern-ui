@@ -5,10 +5,7 @@ import { useTheme } from "@mui/material/styles";
 import { getTimeWelcome } from "../../../utils/utils";
 import { getState, SET_BREADCRUMBS, SET_PAGEHEADER } from "../../../redux/actions/actions";
 import { connect } from "react-redux";
-import HomeIcon from "@mui/icons-material/Home";
 
-import PageHeaders from "../../../utils/ui-components/PageHeaders";
-import CheckInDashboard from "../check-in-dashboard";
 import { useDispatch } from "react-redux";
 import SummaryCard from "../summary-card";
 import CustomerEngagementChart from "../customer-engagement-chart";

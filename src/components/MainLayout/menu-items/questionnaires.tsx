@@ -1,7 +1,7 @@
-import MessageIcon from "@mui/icons-material/Message";
-import ShareLocation from "@mui/icons-material/ShareLocation";
 import ChecklistIcon from "@mui/icons-material/Checklist";
+import MessageIcon from "@mui/icons-material/Message";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
+import ShareLocation from "@mui/icons-material/ShareLocation";
 import SpaceDashboardOutlinedIcon from "@mui/icons-material/SpaceDashboardOutlined";
 
 const icons = {
@@ -89,10 +89,10 @@ const questionnaires = {
   permissionIndex: [1, 3, 4],
   children: [
     {
-      id: "/questionnaires/main",
+      id: "/questionnaires/create-new",
       title: "Create New",
       type: "item",
-      url: "/questionnaires/main",
+      url: "/questionnaires/create-new",
       icon: icons.new_questionnaire,
       permissionIndex: [1],
       breadcrumbs: false,
@@ -101,7 +101,7 @@ const questionnaires = {
       id: "/questionnaires/template",
       title: "Template Layout",
       type: "item",
-      url: "/questionnaires/main",
+      url: "/questionnaires/template",
       icon: icons.template_layout,
       permissionIndex: [3],
       breadcrumbs: false,

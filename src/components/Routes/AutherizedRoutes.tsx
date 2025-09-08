@@ -6,6 +6,7 @@ import Loadable from "./RouteLoad/Loadable";
 
 import { hasPermission } from "../../utils/utils";
 import EmptyLayout from "../MinimalLayout/empty-layout";
+import CreateQuestionnaire from "../Questionnaire/CreateQuestionnaires";
 
 const TemplateMessage = Loadable(
   lazy(() => import("../Configurations/MessageConfigurations"))
@@ -42,7 +43,11 @@ function AuthorizedRoutes(permission: string) {
       element: <ViewReports />,
     },
     hasPermission(permission, [1]) && {
-      path: "questionnaires/main",
+      path: "questionnaires/create-new",
+      element: <CreateQuestionnaire />,
+    },
+    hasPermission(permission, [1]) && {
+      path: "questionnaires/template",
       element: <SurveyMain />,
     },
     hasPermission(permission, [1]) && {
