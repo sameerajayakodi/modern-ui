@@ -14,7 +14,7 @@ const template1: template = {
   },
   header: {
     enable: true,
-    design: {
+    design: {                
       style: templateStyle.Type4,
       background: {
         gradient: false,

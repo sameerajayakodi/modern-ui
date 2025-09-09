@@ -30,6 +30,9 @@ const DashBoard = Loadable(
 );
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
+const QuizTemplate = Loadable(
+  lazy(() => import("../Questionnaire/QuizTemplate/QuizTemplate"))
+);
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
 
 function AuthorizedRoutes(permission: string) {
@@ -48,7 +51,7 @@ function AuthorizedRoutes(permission: string) {
     },
     hasPermission(permission, [1]) && {
       path: "questionnaires/template",
-      element: <SurveyMain />,
+      element: <QuizTemplate />,
     },
     hasPermission(permission, [1]) && {
       path: "location-tracker",
