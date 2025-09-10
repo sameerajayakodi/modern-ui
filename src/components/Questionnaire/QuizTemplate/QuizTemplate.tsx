@@ -38,6 +38,9 @@ import {
   createDefaultTemplate,
 } from "../../../assets/api/template";
 import QuizTemplatePreview from "./QuizTemplatePreview";
+import ImageReplaceComponent from "../../../utils/ui-components/FormsUI/ImageReplace/ImageReplaceComponent";
+import { Formik, useFormikContext } from "formik";
+import UtilsColorPicker from "../../../utils/ui-components/FormsUI/ColorPicker";
 
 // Styled components
 const StyledPaper = styled(Paper)(({ theme }) => ({
@@ -65,27 +68,81 @@ const StyledTab = styled(Tab)(({ theme }) => ({
   },
 }));
 
-const ColorPicker = styled("input")({
-  width: "60px",
-  height: "40px",
-  border: "1px solid #ddd",
-  borderRadius: "8px",
-  cursor: "pointer",
-  backgroundColor: "transparent",
-  transition: "none", // Remove transitions during dragging for better performance
-  "&::-webkit-color-swatch": {
-    border: "none",
-    borderRadius: "6px",
-  },
-  "&::-webkit-color-swatch-wrapper": {
-    padding: "2px",
-    borderRadius: "6px",
-  },
-  // Optimize for better performance during dragging
-  "&:active": {
-    transform: "none",
-  },
-});
+// Adapter to use the shared utils ColorPicker (Formik-based) in this editor
+type FormikColorPickerProps = {
+  label: string;
+  value: string;
+  onChange: (newColor: string) => void;
+};
+
+// Normalize color strings to hex (#rrggbb or #rrggbbaa)
+const normalizeColor = (input: string): string => {
+  if (!input) return "#000000";
+  // Already hex
+  if (input.startsWith("#")) {
+    // Normalize short forms like #rgb or #rgba to full length if needed
+    if (input.length === 4 || input.length === 5) {
+      const r = input[1];
+      const g = input[2];
+      const b = input[3];
+      const a = input.length === 5 ? input[4] : "f";
+      return `#${r}${r}${g}${g}${b}${b}${a}${a}`.toLowerCase();
+    }
+    return input.toLowerCase();
+  }
+  // rgba(r,g,b,a) or rgb(r,g,b)
+  const rgbaMatch = input
+    .replace(/\s+/g, "")
+    .match(/^rgba?\((\d{1,3}),(\d{1,3}),(\d{1,3})(?:,([01]?(?:\.\d+)?))?\)$/i);
+  if (rgbaMatch) {
+    const r = Math.min(255, Math.max(0, parseInt(rgbaMatch[1], 10)));
+    const g = Math.min(255, Math.max(0, parseInt(rgbaMatch[2], 10)));
+    const b = Math.min(255, Math.max(0, parseInt(rgbaMatch[3], 10)));
+    const aFloat = rgbaMatch[4] !== undefined ? parseFloat(rgbaMatch[4]) : 1;
+    const a = Math.round(Math.min(1, Math.max(0, aFloat)) * 255);
+    const toHex = (n: number) => n.toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}${toHex(a)}`.toLowerCase();
+  }
+  return input;
+};
+
+const FormikValueWatcher: React.FC<{ onChange: (val: string) => void }> = ({
+  onChange,
+}) => {
+  const { values } = useFormikContext<{ color: string }>();
+  const prev = useRef(values.color);
+  useEffect(() => {
+    if (values.color !== prev.current) {
+      prev.current = values.color;
+      onChange(values.color);
+    }
+  }, [values.color, onChange]);
+  return null;
+};
+
+const FormikColorPicker: React.FC<FormikColorPickerProps> = ({
+  label,
+  value,
+  onChange,
+}) => {
+  return (
+    <Formik
+      initialValues={{ color: value }}
+      enableReinitialize
+      onSubmit={() => {}}
+    >
+      {/* The utils ColorPicker renders label + swatch and manages its own popover. */}
+      <div>
+        <UtilsColorPicker name="color" label={label} />
+        <FormikValueWatcher
+          onChange={(val) => {
+            onChange(normalizeColor(val));
+          }}
+        />
+      </div>
+    </Formik>
+  );
+};
 
 const FormatButton = styled(Button)(({ theme }) => ({
   minWidth: "32px",
@@ -384,55 +441,49 @@ const QuizTemplateEditor: React.FC = () => {
             />
           </Grid>
           <Grid item xs={6}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Typography variant="body2">Primary Color:</Typography>
-              <ColorPicker
-                type="color"
-                value={getDisplayColor(
+            <FormikColorPicker
+              label="Primary Color"
+              value={getDisplayColor(
+                section,
+                subsection,
+                "background",
+                "bgColor1",
+                "#ffffff"
+              )}
+              onChange={(newColor) =>
+                handleColorChange(
                   section,
                   subsection,
                   "background",
                   "bgColor1",
-                  "#ffffff"
+                  newColor,
+                  background
+                )
+              }
+            />
+          </Grid>
+          {background.gradient && (
+            <Grid item xs={6}>
+              <FormikColorPicker
+                label="Secondary Color"
+                value={getDisplayColor(
+                  section,
+                  subsection,
+                  "background",
+                  "bgColor2",
+                  "#f0f0f0"
                 )}
-                onChange={(e) =>
+                onChange={(newColor) =>
                   handleColorChange(
                     section,
                     subsection,
                     "background",
-                    "bgColor1",
-                    e.target.value,
+                    "bgColor2",
+                    newColor,
                     background
                   )
                 }
               />
-            </Box>
-          </Grid>
-          {background.gradient && (
-            <Grid item xs={6}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography variant="body2">Secondary Color:</Typography>
-                <ColorPicker
-                  type="color"
-                  value={getDisplayColor(
-                    section,
-                    subsection,
-                    "background",
-                    "bgColor2",
-                    "#f0f0f0"
-                  )}
-                  onChange={(e) =>
-                    handleColorChange(
-                      section,
-                      subsection,
-                      "background",
-                      "bgColor2",
-                      e.target.value,
-                      background
-                    )
-                  }
-                />
-              </Box>
             </Grid>
           )}
         </Grid>
@@ -498,30 +549,27 @@ const QuizTemplateEditor: React.FC = () => {
               </Select>
             </FormControl>
           </Grid>
-          <Grid item xs={6}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <Typography variant="body2">Color:</Typography>
-              <ColorPicker
-                type="color"
-                value={getDisplayColor(
+          <Grid item xs={12}>
+            <FormikColorPicker
+              label="Color"
+              value={getDisplayColor(
+                section,
+                subsection,
+                field,
+                "color",
+                "#333333"
+              )}
+              onChange={(newColor) =>
+                handleColorChange(
                   section,
                   subsection,
                   field,
                   "color",
-                  "#333333"
-                )}
-                onChange={(e) =>
-                  handleColorChange(
-                    section,
-                    subsection,
-                    field,
-                    "color",
-                    e.target.value,
-                    wording
-                  )
-                }
-              />
-            </Box>
+                  newColor,
+                  wording
+                )
+              }
+            />
           </Grid>
           <Grid item xs={12}>
             <Typography variant="body2" gutterBottom>
@@ -618,72 +666,41 @@ const QuizTemplateEditor: React.FC = () => {
     const logoData = templateData[section]?.[subsection]?.[field];
     const isLogoEnabled = logoData?.enable !== false; // Default to true if not specified
 
+    const handleLogoEnableChange = (enable: boolean) => {
+      updateLogoEnable(section, enable);
+    };
+
+    const handleImageUpload = (imageData: {
+      src: string;
+      width: number;
+      height: number;
+    }) => {
+      updateNestedField(section, subsection, field, {
+        ...logoData,
+        ...imageData,
+      });
+    };
+
+    const handleDimensionChange = (
+      dimension: "width" | "height",
+      value: number
+    ) => {
+      updateNestedField(section, subsection, field, {
+        ...logoData,
+        [dimension]: value,
+      });
+    };
+
     return (
-      <Box sx={{ mb: 3, p: 2, border: "1px solid #e0e0e0", borderRadius: 1 }}>
-        <Typography variant="h6" gutterBottom>
-          {label} Settings
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={isLogoEnabled}
-                  onChange={(e) => updateLogoEnable(section, e.target.checked)}
-                />
-              }
-              label={`Enable ${label}`}
-            />
-          </Grid>
-          {isLogoEnabled && (
-            <>
-              <Grid item xs={12}>
-                <TextField
-                  fullWidth
-                  label="Image URL"
-                  value={logoData?.src || ""}
-                  onChange={(e) =>
-                    updateNestedField(section, subsection, field, {
-                      ...logoData,
-                      src: e.target.value,
-                    })
-                  }
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Width (px)"
-                  type="number"
-                  value={logoData?.width || (section === "header" ? 200 : 80)}
-                  onChange={(e) =>
-                    updateNestedField(section, subsection, field, {
-                      ...logoData,
-                      width:
-                        parseInt(e.target.value) ||
-                        (section === "header" ? 200 : 80),
-                    })
-                  }
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  fullWidth
-                  label="Height (px)"
-                  type="number"
-                  value={logoData?.height || 80}
-                  onChange={(e) =>
-                    updateNestedField(section, subsection, field, {
-                      ...logoData,
-                      height: parseInt(e.target.value) || 80,
-                    })
-                  }
-                />
-              </Grid>
-            </>
-          )}
-        </Grid>
-      </Box>
+      <ImageReplaceComponent
+        label={label}
+        logoData={logoData}
+        isLogoEnabled={isLogoEnabled}
+        section={section}
+        onLogoEnableChange={handleLogoEnableChange}
+        onImageUpload={handleImageUpload}
+        onDimensionChange={handleDimensionChange}
+      />
     );
   };
 
@@ -993,7 +1010,7 @@ const QuizTemplateEditor: React.FC = () => {
         <Grid item xs={12} lg={6}>
           <StyledPaper>
             <Box sx={{ borderColor: "divider", mb: 1 }}>
-              <Tabs  value={activeTab} onChange={handleTabChange}>
+              <Tabs value={activeTab} onChange={handleTabChange}>
                 <StyledTab icon={<ViewQuilt />} label="Layout" />
                 <StyledTab icon={<Palette />} label="Colors" />
                 <StyledTab icon={<TextFields />} label="Typography" />
@@ -1007,8 +1024,8 @@ const QuizTemplateEditor: React.FC = () => {
                 Template Layout Settings
               </Typography>
 
-              <Accordion  defaultExpanded>
-                <AccordionSummary  expandIcon={<ExpandMore />}>
+              <Accordion defaultExpanded>
+                <AccordionSummary expandIcon={<ExpandMore />}>
                   <Typography>Header Section</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
@@ -1249,7 +1266,7 @@ const QuizTemplateEditor: React.FC = () => {
               >
                 Reset
               </Button>
-              {/* <Button
+              <Button
                 variant="outlined"
                 color="info"
                 onClick={() => {
@@ -1291,7 +1308,7 @@ const QuizTemplateEditor: React.FC = () => {
                     }
                   }}
                 />
-              </Button> */}
+              </Button>
             </Box>
           </StyledPaper>
         </Grid>

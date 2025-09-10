@@ -254,7 +254,7 @@ export const createDefaultTemplate = (): template => ({
       style: templateStyle.Type1,
       background: {
         gradient: false,
-        bgColor1: "#ffffff",
+        bgColor1: "#e6d0ffff",
         bgColor2: "#f5f5f5",
       },
       logo: {
@@ -273,7 +273,7 @@ export const createDefaultTemplate = (): template => ({
         font: "Arial",
         style: [0, 0, 0],
         color: "#666666",
-        size: 16,
+        size: 14,
       },
     },
     values: {
