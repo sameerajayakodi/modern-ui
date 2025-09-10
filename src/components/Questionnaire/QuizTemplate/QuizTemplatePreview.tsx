@@ -18,13 +18,13 @@ const PreviewContainer = styled(Box)(() => ({
   //     "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
 }));
 
-const QuestionCard = styled(Box)(() => ({
+const QuestionCard = styled(Box)(({ theme }) => ({
   backgroundColor: alpha("#fff", 0.8),
   padding: "24px",
   borderRadius: "8px",
   marginBottom: "16px",
-  borderLeft: "4px solid #8B5CF6 !important",
-  border: "1px solid #8B5CF6",
+  borderLeft: `4px solid ${theme.palette.primary.main} !important`,
+  border: `1px solid ${theme.palette.primary.main}`,
   //   boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
   transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
   "&:hover": {
@@ -39,10 +39,10 @@ const QuestionCard = styled(Box)(() => ({
   },
 }));
 
-const QuestionNumber = styled(Box)(() => ({
+const QuestionNumber = styled(Box)(({ theme }) => ({
   width: "30px",
   height: "30px",
-  backgroundColor: "#8B5CF6",
+  backgroundColor: theme.palette.primary.main,
   borderRadius: "50%",
   display: "flex",
   alignItems: "center",
@@ -242,7 +242,7 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                           transform: "translate(-50%, -50%)",
                           width: 16,
                           height: 16,
-                          backgroundColor: "#8B5CF6",
+                          backgroundColor: theme.palette.primary.main,
                           borderRadius: "50%",
                         },
                         "&::after": {
@@ -255,7 +255,7 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                           height: 0,
                           borderLeft: "8px solid transparent",
                           borderRight: "8px solid transparent",
-                          borderBottom: "8px solid #8B5CF6",
+                          borderBottom: `8px solid ${theme.palette.primary.main}`,
                         },
                       }}
                     />
@@ -491,7 +491,7 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                           },
                           ...(optionIndex === 0 && {
                             backgroundColor: "#F8FAFC",
-                            borderColor: "#8B5CF6",
+                            borderColor: theme.palette.primary.main,
                           }),
                         }}
                       >
@@ -504,9 +504,13 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                             border: "2px solid #D1D5DB",
                             mr: 2.5,
                             backgroundColor:
-                              optionIndex === 0 ? "#8B5CF6" : "transparent",
+                              optionIndex === 0
+                                ? theme.palette.primary.main
+                                : "transparent",
                             borderColor:
-                              optionIndex === 0 ? "#8B5CF6" : "#D1D5DB",
+                              optionIndex === 0
+                                ? theme.palette.primary.main
+                                : "#D1D5DB",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",

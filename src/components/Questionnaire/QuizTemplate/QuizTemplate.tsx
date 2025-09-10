@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   Box,
   Typography,
@@ -14,6 +14,10 @@ import {
   Slider,
   Tabs,
   Tab,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from "@mui/material";
 import {
   ExpandMore,
@@ -23,6 +27,9 @@ import {
   TextFields,
   ViewQuilt,
   Image as ImageIcon,
+  FormatBold,
+  FormatItalic,
+  FormatUnderlined,
 } from "@mui/icons-material";
 import { styled } from "@mui/material/styles";
 import {
@@ -39,6 +46,25 @@ const StyledPaper = styled(Paper)(({ theme }) => ({
   backgroundColor: theme.palette.background.paper,
 }));
 
+const StyledTab = styled(Tab)(({ theme }) => ({
+  "&:hover": {
+    backgroundColor: theme.palette.action.hover,
+    color: theme.palette.text.primary,
+    borderRadius: theme.spacing(0.75),
+  },
+  "&.Mui-selected": {
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    "&:hover": {
+      backgroundColor: "#c4acfdff",
+    },
+  },
+  "& .MuiTab-iconWrapper": {
+    marginBottom: theme.spacing(0.5),
+    fontSize: "1.25rem",
+  },
+}));
+
 const ColorPicker = styled("input")({
   width: "60px",
   height: "40px",
@@ -46,6 +72,7 @@ const ColorPicker = styled("input")({
   borderRadius: "8px",
   cursor: "pointer",
   backgroundColor: "transparent",
+  transition: "none", // Remove transitions during dragging for better performance
   "&::-webkit-color-swatch": {
     border: "none",
     borderRadius: "6px",
@@ -54,7 +81,42 @@ const ColorPicker = styled("input")({
     padding: "2px",
     borderRadius: "6px",
   },
+  // Optimize for better performance during dragging
+  "&:active": {
+    transform: "none",
+  },
 });
+
+const FormatButton = styled(Button)(({ theme }) => ({
+  minWidth: "32px",
+  width: "32px",
+  height: "32px",
+  padding: "4px",
+  margin: "0 2px",
+  borderRadius: "4px",
+  border: "1px solid #e0e0e0",
+  backgroundColor: "#fff",
+  color: "#424242",
+  fontSize: "14px",
+  fontWeight: "normal",
+  textTransform: "none",
+  "&:hover": {
+    backgroundColor: "#f5f5f5",
+    borderColor: "#bdbdbd",
+  },
+  "&.active": {
+    backgroundColor: theme.palette.primary.main,
+    color: "#fff",
+    borderColor: theme.palette.primary.main,
+    "&:hover": {
+      backgroundColor: theme.palette.primary.main,
+    },
+  },
+  "& .MuiButton-startIcon": {
+    margin: 0,
+    fontSize: "16px",
+  },
+}));
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -84,27 +146,154 @@ const QuizTemplateEditor: React.FC = () => {
     createDefaultTemplate()
   );
 
+  // Debounce utility function
+  const debounceRef = useRef<{ [key: string]: NodeJS.Timeout }>({});
+
+  const debounceColorUpdate = useCallback(
+    (
+      section: string,
+      subsection: string,
+      field: string,
+      value: any,
+      delay: number = 16
+    ) => {
+      const key = `${section}-${subsection}-${field}`;
+
+      // Clear previous timeout
+      if (debounceRef.current[key]) {
+        clearTimeout(debounceRef.current[key]);
+      }
+
+      // Set new timeout
+      debounceRef.current[key] = setTimeout(() => {
+        setTemplateData((prev: any) => {
+          // Early return if the value hasn't changed
+          const currentValue = prev[section]?.[subsection]?.[field];
+          if (currentValue === value) return prev;
+
+          return {
+            ...prev,
+            [section]: {
+              ...prev[section],
+              [subsection]: {
+                ...prev[section]?.[subsection],
+                [field]: value,
+              },
+            },
+          };
+        });
+        delete debounceRef.current[key];
+      }, delay);
+    },
+    []
+  );
+
+  // Local color state for immediate visual feedback
+  const [localColors, setLocalColors] = useState<{ [key: string]: string }>({});
+
+  const handleColorChange = useCallback(
+    (
+      section: string,
+      subsection: string,
+      field: string,
+      colorKey: string,
+      newColor: string,
+      currentValue: any
+    ) => {
+      const localKey = `${section}-${subsection}-${field}-${colorKey}`;
+
+      // Update local state immediately for instant visual feedback
+      setLocalColors((prev) => ({
+        ...prev,
+        [localKey]: newColor,
+      }));
+
+      // Debounce the actual state update
+      const updatedValue = {
+        ...currentValue,
+        [colorKey]: newColor,
+      };
+
+      debounceColorUpdate(section, subsection, field, updatedValue);
+    },
+    [debounceColorUpdate]
+  );
+
+  const getDisplayColor = useCallback(
+    (
+      section: string,
+      subsection: string,
+      field: string,
+      colorKey: string,
+      fallbackColor: string
+    ) => {
+      const localKey = `${section}-${subsection}-${field}-${colorKey}`;
+      const currentValue = templateData[section]?.[subsection]?.[field];
+
+      return localColors[localKey] || currentValue?.[colorKey] || fallbackColor;
+    },
+    [localColors, templateData]
+  );
+  useEffect(() => {
+    const timeoutRef = debounceRef.current;
+    return () => {
+      Object.values(timeoutRef).forEach((timeout) => {
+        if (timeout) clearTimeout(timeout);
+      });
+    };
+  }, []);
+
+  // Google's most used fonts - organized by category
+  const googleFonts = [
+    "Arial",
+    "Helvetica",
+    "Times New Roman",
+    "Georgia",
+    "Verdana",
+    "Inter",
+    "Roboto",
+    "Open Sans",
+    "Lato",
+    "Montserrat",
+    "Source Sans Pro",
+    "Raleway",
+    "PT Sans",
+    "Lora",
+    "Merriweather",
+    "Poppins",
+    "Playfair Display",
+    "Ubuntu",
+    "Nunito",
+    "Oswald",
+    "Work Sans",
+    "Crimson Text",
+    "Libre Baskerville",
+  ];
+
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
   };
 
-  const updateNestedField = (
-    section: string,
-    subsection: string,
-    field: string,
-    value: any
-  ) => {
-    setTemplateData((prev: any) => ({
-      ...prev,
-      [section]: {
-        ...prev[section],
-        [subsection]: {
-          ...prev[section]?.[subsection],
-          [field]: value,
-        },
-      },
-    }));
-  };
+  const updateNestedField = useCallback(
+    (section: string, subsection: string, field: string, value: any) => {
+      setTemplateData((prev: any) => {
+        const currentValue = prev[section]?.[subsection]?.[field];
+        if (currentValue === value) return prev;
+
+        return {
+          ...prev,
+          [section]: {
+            ...prev[section],
+            [subsection]: {
+              ...prev[section]?.[subsection],
+              [field]: value,
+            },
+          },
+        };
+      });
+    },
+    []
+  );
 
   const updateWordingStyle = (
     section: string,
@@ -199,12 +388,22 @@ const QuizTemplateEditor: React.FC = () => {
               <Typography variant="body2">Primary Color:</Typography>
               <ColorPicker
                 type="color"
-                value={background.bgColor1 || "#ffffff"}
+                value={getDisplayColor(
+                  section,
+                  subsection,
+                  "background",
+                  "bgColor1",
+                  "#ffffff"
+                )}
                 onChange={(e) =>
-                  updateNestedField(section, subsection, "background", {
-                    ...background,
-                    bgColor1: e.target.value,
-                  })
+                  handleColorChange(
+                    section,
+                    subsection,
+                    "background",
+                    "bgColor1",
+                    e.target.value,
+                    background
+                  )
                 }
               />
             </Box>
@@ -215,12 +414,22 @@ const QuizTemplateEditor: React.FC = () => {
                 <Typography variant="body2">Secondary Color:</Typography>
                 <ColorPicker
                   type="color"
-                  value={background.bgColor2 || "#f0f0f0"}
+                  value={getDisplayColor(
+                    section,
+                    subsection,
+                    "background",
+                    "bgColor2",
+                    "#f0f0f0"
+                  )}
                   onChange={(e) =>
-                    updateNestedField(section, subsection, "background", {
-                      ...background,
-                      bgColor2: e.target.value,
-                    })
+                    handleColorChange(
+                      section,
+                      subsection,
+                      "background",
+                      "bgColor2",
+                      e.target.value,
+                      background
+                    )
                   }
                 />
               </Box>
@@ -247,29 +456,69 @@ const QuizTemplateEditor: React.FC = () => {
         </Typography>
         <Grid container spacing={2}>
           <Grid item xs={6}>
-            <TextField
-              fullWidth
-              label="Font Family"
-              value={wording.font || "Arial"}
-              onChange={(e) =>
-                updateNestedField(section, subsection, field, {
-                  ...wording,
-                  font: e.target.value,
-                })
-              }
-            />
+            <FormControl fullWidth>
+              <InputLabel
+                id={`font-family-label-${section}-${subsection}-${field}`}
+              >
+                Font Family
+              </InputLabel>
+              <Select
+                labelId={`font-family-label-${section}-${subsection}-${field}`}
+                value={wording.font || "Arial"}
+                label="Font Family"
+                onChange={(e) =>
+                  updateNestedField(section, subsection, field, {
+                    ...wording,
+                    font: e.target.value,
+                  })
+                }
+              >
+                {googleFonts.map((font) => {
+                  // Create proper font family with fallbacks
+                  const fontFamily = font.includes(" ")
+                    ? `"${font}", sans-serif`
+                    : `${font}, sans-serif`;
+
+                  return (
+                    <MenuItem
+                      key={font}
+                      value={font}
+                      sx={{
+                        fontFamily: fontFamily,
+                        fontSize: "14px",
+                        "&:hover": {
+                          backgroundColor: "rgba(0, 0, 0, 0.04)",
+                        },
+                      }}
+                    >
+                      {font}
+                    </MenuItem>
+                  );
+                })}
+              </Select>
+            </FormControl>
           </Grid>
           <Grid item xs={6}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Typography variant="body2">Color:</Typography>
               <ColorPicker
                 type="color"
-                value={wording.color || "#333333"}
+                value={getDisplayColor(
+                  section,
+                  subsection,
+                  field,
+                  "color",
+                  "#333333"
+                )}
                 onChange={(e) =>
-                  updateNestedField(section, subsection, field, {
-                    ...wording,
-                    color: e.target.value,
-                  })
+                  handleColorChange(
+                    section,
+                    subsection,
+                    field,
+                    "color",
+                    e.target.value,
+                    wording
+                  )
                 }
               />
             </Box>
@@ -292,57 +541,48 @@ const QuizTemplateEditor: React.FC = () => {
             />
           </Grid>
           <Grid item xs={12}>
-            <Box sx={{ display: "flex", gap: 2 }}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={wording.style?.[1] === 1}
-                    onChange={(e) =>
-                      updateWordingStyle(
-                        section,
-                        subsection,
-                        field,
-                        1,
-                        e.target.checked ? 1 : 0
-                      )
-                    }
-                  />
+            <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+              <Typography variant="body2" sx={{ marginRight: 1 }}>
+                Format:
+              </Typography>
+              <FormatButton
+                className={wording.style?.[1] === 1 ? "active" : ""}
+                onClick={() =>
+                  updateWordingStyle(
+                    section,
+                    subsection,
+                    field,
+                    1,
+                    wording.style?.[1] === 1 ? 0 : 1
+                  )
                 }
-                label="Bold"
+                startIcon={<FormatBold />}
               />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={wording.style?.[0] === 1}
-                    onChange={(e) =>
-                      updateWordingStyle(
-                        section,
-                        subsection,
-                        field,
-                        0,
-                        e.target.checked ? 1 : 0
-                      )
-                    }
-                  />
+              <FormatButton
+                className={wording.style?.[0] === 1 ? "active" : ""}
+                onClick={() =>
+                  updateWordingStyle(
+                    section,
+                    subsection,
+                    field,
+                    0,
+                    wording.style?.[0] === 1 ? 0 : 1
+                  )
                 }
-                label="Italic"
+                startIcon={<FormatItalic />}
               />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={wording.style?.[2] === 1}
-                    onChange={(e) =>
-                      updateWordingStyle(
-                        section,
-                        subsection,
-                        field,
-                        2,
-                        e.target.checked ? 1 : 0
-                      )
-                    }
-                  />
+              <FormatButton
+                className={wording.style?.[2] === 1 ? "active" : ""}
+                onClick={() =>
+                  updateWordingStyle(
+                    section,
+                    subsection,
+                    field,
+                    2,
+                    wording.style?.[2] === 1 ? 0 : 1
+                  )
                 }
-                label="Underline"
+                startIcon={<FormatUnderlined />}
               />
             </Box>
           </Grid>
@@ -753,11 +993,11 @@ const QuizTemplateEditor: React.FC = () => {
         <Grid item xs={12} lg={6}>
           <StyledPaper>
             <Box sx={{ borderColor: "divider", mb: 1 }}>
-              <Tabs value={activeTab} onChange={handleTabChange}>
-                <Tab icon={<ViewQuilt />} label="Layout" />
-                <Tab icon={<Palette />} label="Colors" />
-                <Tab icon={<TextFields />} label="Typography" />
-                <Tab icon={<ImageIcon />} label="Images" />
+              <Tabs  value={activeTab} onChange={handleTabChange}>
+                <StyledTab icon={<ViewQuilt />} label="Layout" />
+                <StyledTab icon={<Palette />} label="Colors" />
+                <StyledTab icon={<TextFields />} label="Typography" />
+                <StyledTab icon={<ImageIcon />} label="Images" />
               </Tabs>
             </Box>
 
@@ -767,8 +1007,8 @@ const QuizTemplateEditor: React.FC = () => {
                 Template Layout Settings
               </Typography>
 
-              <Accordion defaultExpanded>
-                <AccordionSummary expandIcon={<ExpandMore />}>
+              <Accordion  defaultExpanded>
+                <AccordionSummary  expandIcon={<ExpandMore />}>
                   <Typography>Header Section</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
@@ -1009,7 +1249,7 @@ const QuizTemplateEditor: React.FC = () => {
               >
                 Reset
               </Button>
-              <Button
+              {/* <Button
                 variant="outlined"
                 color="info"
                 onClick={() => {
@@ -1051,7 +1291,7 @@ const QuizTemplateEditor: React.FC = () => {
                     }
                   }}
                 />
-              </Button>
+              </Button> */}
             </Box>
           </StyledPaper>
         </Grid>
