@@ -6,7 +6,6 @@ import Loadable from "./RouteLoad/Loadable";
 
 import EmptyLayout from "../MinimalLayout/empty-layout";
 import CreateQuestionnaire from "../Questionnaire/CreateQuestionnaires";
-import QuestionnaireBuilder from "../Questionnaire/new-questionnaire-second";
 
 const TemplateMessage = Loadable(
   lazy(() => import("../Configurations/MessageConfigurations"))
@@ -31,7 +30,9 @@ const DashBoard = Loadable(
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
-
+const QuestionnaireBuilder = Loadable(
+  lazy(() => import("../Questionnaire/QuestionnaireBuilder"))
+);
 function AuthorizedRoutes() {
   const protectedRoutes = [
     {
@@ -47,17 +48,14 @@ function AuthorizedRoutes() {
       element: <CreateQuestionnaire />,
     },
     {
-      path: "/questionnaires/template",
-      element: <QuestionnaireBuilder />,
-    },
-    {
-      path: "questionnaires/new-questionnaire-second",
-      element: <QuestionnaireBuilder />,
-    },
-    {
-      path: "questionnaires/new-questionnaire-second",
+      path: "questionnaires/template",
       element: <SurveyMain />,
     },
+    {
+      path: "questionnaires/new-questionnaire-second",
+      element: <QuestionnaireBuilder />,
+    },
+
     {
       path: "location-tracker",
       element: <LocationTracker />,
