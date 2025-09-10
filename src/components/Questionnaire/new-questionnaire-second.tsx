@@ -1,8 +1,6 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import MenuIcon from "@mui/icons-material/Menu";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import {
   Box,
@@ -21,7 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Form, Formik } from "formik";
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
 import * as Yup from "yup";
 import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
@@ -29,10 +27,15 @@ import AddNewQuestion from "./AddNewQuestion";
 
 // Question types
 enum QuestionType {
-  MULTIPLE_CHOICE = "MULTIPLE_CHOICE",
-  SINGLE_CHOICE = "SINGLE_CHOICE",
-  TEXT = "TEXT",
-  DROPDOWN = "DROPDOWN",
+  TEXT = "text",
+
+  SINGLE_CHOICE = "radio",
+  DROPDOWN = "dropdown",
+  CHECKBOXES = "checkboxes",
+  DATE = "date",
+  TIME = "time",
+  FILE_UPLOAD = "fileUpload",
+  NUMBER = "number",
 }
 
 // Language enum
@@ -42,7 +45,7 @@ enum Language {
   TAMIL = "tamil",
 }
 
-// Question model
+// Question option model
 interface QuestionOption {
   id: string;
   text: {
@@ -50,10 +53,13 @@ interface QuestionOption {
     [Language.SINHALA]: string;
     [Language.TAMIL]: string;
   };
+  code: string;
 }
 
+// Question model
 interface Question {
   id: string;
+  questionIdentifier: string;
   type: QuestionType;
   required: boolean;
   text: {
@@ -62,9 +68,14 @@ interface Question {
     [Language.TAMIL]: string;
   };
   options: QuestionOption[];
-  category: string;
+  category?: string;
+  minValue?: number;
+  maxValue?: number;
+  allowMultiple?: boolean;
+  fileTypes?: string[];
 }
 
+// Form data model
 interface FormData {
   title: string;
   description: string;
@@ -74,6 +85,32 @@ interface FormData {
     [Language.TAMIL]: boolean;
   };
   questions: Question[];
+}
+
+// AddNewQuestion form data interface
+interface QuestionFormData {
+  questionIdentifier?: string;
+  questionType: string;
+  questionTitle: {
+    english: string;
+    sinhala: string;
+    tamil: string;
+  };
+  isRequired: boolean;
+  language: string;
+  answerOptions: {
+    text: {
+      english: string;
+      sinhala: string;
+      tamil: string;
+    };
+    code: string;
+  }[];
+  minValue?: number;
+  maxValue?: number;
+  allowMultiple?: boolean;
+  fileTypes?: string[];
+  requireIdentifier?: boolean;
 }
 
 interface Props {
@@ -94,120 +131,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       [Language.SINHALA]: false,
       [Language.TAMIL]: false,
     },
-    questions: [
-      {
-        id: "q1",
-        type: QuestionType.SINGLE_CHOICE,
-        required: true,
-        text: {
-          [Language.ENGLISH]: "What is Your Payment Method?",
-          [Language.SINHALA]: "ඔබගේ ගෙවීම් ක්‍රමය කුමක්ද?",
-          [Language.TAMIL]: "உங்கள் பணம் செலுத்தும் முறை என்ன?",
-        },
-        options: [
-          {
-            id: "opt1",
-            text: {
-              [Language.ENGLISH]: "Cash on Delivery",
-              [Language.SINHALA]: "භාරදීමේදී මුදල්",
-              [Language.TAMIL]: "டெலிவரியின் போது பணம்",
-            },
-          },
-          {
-            id: "opt2",
-            text: {
-              [Language.ENGLISH]: "Credit Card",
-              [Language.SINHALA]: "ණයපත",
-              [Language.TAMIL]: "கிரெடிட் கார்டு",
-            },
-          },
-          {
-            id: "opt3",
-            text: {
-              [Language.ENGLISH]: "Online Bank Transfer",
-              [Language.SINHALA]: "මාර්ගගත බැංකු මාරු කිරීම",
-              [Language.TAMIL]: "ஆன்லைன் வங்கி பரிமாற்றம்",
-            },
-          },
-        ],
-        category: "Payment",
-      },
-      {
-        id: "q2",
-        type: QuestionType.DROPDOWN,
-        required: true,
-        text: {
-          [Language.ENGLISH]: "What is Your Internet Connection Type?",
-          [Language.SINHALA]: "ඔබගේ අන්තර්ජාල සම්බන්ධතා වර්ගය කුමක්ද?",
-          [Language.TAMIL]: "உங்கள் இணைய இணைப்பு வகை என்ன?",
-        },
-        options: [
-          {
-            id: "opt1",
-            text: {
-              [Language.ENGLISH]: "Fiber Optic",
-              [Language.SINHALA]: "ෆයිබර් ඔප්ටික්",
-              [Language.TAMIL]: "ஃபைபர் ஆப்டிக்",
-            },
-          },
-          {
-            id: "opt2",
-            text: {
-              [Language.ENGLISH]: "DSL",
-              [Language.SINHALA]: "DSL",
-              [Language.TAMIL]: "DSL",
-            },
-          },
-          {
-            id: "opt3",
-            text: {
-              [Language.ENGLISH]: "Mobile Data",
-              [Language.SINHALA]: "ජංගම දත්ත",
-              [Language.TAMIL]: "மொபைல் டேட்டா",
-            },
-          },
-        ],
-        category: "Connection",
-      },
-      {
-        id: "q3",
-        type: QuestionType.SINGLE_CHOICE,
-        required: false,
-        text: {
-          [Language.ENGLISH]: "How Often Do You Shop Online?",
-          [Language.SINHALA]: "ඔබ මාර්ගගතව කොපමණ වාර ගණනක් සාප්පු සවාරි යනවාද?",
-          [Language.TAMIL]:
-            "நீங்கள் எத்தனை முறை ஆன்லைனில் ஷாப்பிங் செய்கிறீர்கள்?",
-        },
-        options: [
-          {
-            id: "opt1",
-            text: {
-              [Language.ENGLISH]: "Weekly",
-              [Language.SINHALA]: "සතිපතා",
-              [Language.TAMIL]: "வாராந்திர",
-            },
-          },
-          {
-            id: "opt2",
-            text: {
-              [Language.ENGLISH]: "Monthly",
-              [Language.SINHALA]: "මාසික",
-              [Language.TAMIL]: "மாதாந்திர",
-            },
-          },
-          {
-            id: "opt3",
-            text: {
-              [Language.ENGLISH]: "Rarely",
-              [Language.SINHALA]: "කලාතුරකින්",
-              [Language.TAMIL]: "அரிதாக",
-            },
-          },
-        ],
-        category: "Shopping",
-      },
-    ],
+    questions: [],
   };
 
   // Validation schema
@@ -215,55 +139,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     title: Yup.string().required("Title is required"),
     description: Yup.string().required("Description is required"),
   });
-
-  // Handle language change
-  const handleLanguageChange = (
-    event: React.SyntheticEvent,
-    newValue: Language
-  ) => {
-    setActiveLanguage(newValue);
-  };
-
-  // Handle removing a question
-  const removeQuestion = (
-    questionId: string,
-    values: FormData,
-    setValues: any
-  ) => {
-    setValues({
-      ...values,
-      questions: values.questions.filter((q) => q.id !== questionId),
-    });
-  };
-
-  // Handle removing an option from a question
-  const removeOption = (
-    questionId: string,
-    optionId: string,
-    values: FormData,
-    setValues: any
-  ) => {
-    setValues({
-      ...values,
-      questions: values.questions.map((question) => {
-        if (question.id === questionId) {
-          return {
-            ...question,
-            options: question.options.filter((opt) => opt.id !== optionId),
-          };
-        }
-        return question;
-      }),
-    });
-  };
-
-  // Handle form submission
-  const handleSubmit = (values: FormData) => {
-    if (onSubmit) {
-      onSubmit(values);
-    }
-    console.log("Form submitted:", values);
-  };
 
   // Handle question reordering via drag and drop
   const handleDragEnd = (result: any, values: FormData, setValues: any) => {
@@ -281,11 +156,76 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     });
   };
 
-  // Render question based on type
+  // Handle removing a question
+  const removeQuestion = (
+    questionId: string,
+    values: FormData,
+    setValues: any
+  ) => {
+    setValues({
+      ...values,
+      questions: values.questions.filter((q) => q.id !== questionId),
+    });
+  };
+
+  // Handle form submission
+  const handleSubmit = (values: FormData) => {
+    if (onSubmit) {
+      onSubmit(values);
+    }
+    console.log("Form submitted:", values);
+  };
+
+  // Add a new question from AddNewQuestion component
+  const handleAddQuestion = useCallback(
+    (
+      newQuestionData: QuestionFormData,
+      setValues: (values: FormData) => void,
+      values: FormData
+    ) => {
+      // Generate unique ID for the question
+      const newQuestionId = `q${Date.now()}`;
+
+      // Map the question form data to the Question interface
+      const newQuestion: Question = {
+        id: newQuestionId,
+        questionIdentifier: newQuestionData.questionIdentifier || newQuestionId,
+        type: newQuestionData.questionType as QuestionType,
+        required: newQuestionData.isRequired,
+        text: {
+          [Language.ENGLISH]: newQuestionData.questionTitle.english,
+          [Language.SINHALA]: newQuestionData.questionTitle.sinhala,
+          [Language.TAMIL]: newQuestionData.questionTitle.tamil,
+        },
+        options: newQuestionData.answerOptions.map((opt, index) => ({
+          id: `opt${index + 1}_${newQuestionId}`,
+          text: {
+            [Language.ENGLISH]: opt.text.english,
+            [Language.SINHALA]: opt.text.sinhala,
+            [Language.TAMIL]: opt.text.tamil,
+          },
+          code: opt.code,
+        })),
+        minValue: newQuestionData.minValue,
+        maxValue: newQuestionData.maxValue,
+        allowMultiple: newQuestionData.allowMultiple,
+        fileTypes: newQuestionData.fileTypes,
+        category: "New Question", // Default category - you can modify this as needed
+      };
+
+      // Update the form values with the new question
+      setValues({
+        ...values,
+        questions: [...values.questions, newQuestion],
+      });
+    },
+    []
+  );
+
+  // Render question based on type (this is for the preview)
   const renderQuestionByType = (
     question: Question,
-    values: FormData,
-    index: number
+    activeLanguage: Language
   ) => {
     switch (question.type) {
       case QuestionType.SINGLE_CHOICE:
@@ -295,20 +235,20 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
               <FormControlLabel
                 key={option.id}
                 value={option.id}
-                control={<Radio />}
+                control={<Radio disabled />}
                 label={option.text[activeLanguage]}
               />
             ))}
           </RadioGroup>
         );
 
-      case QuestionType.MULTIPLE_CHOICE:
+      case QuestionType.CHECKBOXES:
         return (
           <div>
             {question.options.map((option) => (
               <FormControlLabel
                 key={option.id}
-                control={<Checkbox />}
+                control={<Checkbox disabled />}
                 label={option.text[activeLanguage]}
               />
             ))}
@@ -317,7 +257,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
       case QuestionType.DROPDOWN:
         return (
-          <FormControl fullWidth variant="outlined" size="small">
+          <FormControl fullWidth variant="outlined" size="small" disabled>
             <Select
               value=""
               displayEmpty
@@ -334,7 +274,72 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
       case QuestionType.TEXT:
         return (
-          <TextField fullWidth size="small" placeholder="Enter your answer" />
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Enter your answer"
+            disabled
+          />
+        );
+
+      case QuestionType.NUMBER:
+        return (
+          <TextField
+            fullWidth
+            type="number"
+            size="small"
+            placeholder="Enter a number"
+            disabled
+            InputProps={{
+              inputProps: {
+                min: question.minValue,
+                max: question.maxValue,
+              },
+            }}
+          />
+        );
+
+      case QuestionType.DATE:
+        return (
+          <TextField
+            fullWidth
+            type="date"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            disabled
+          />
+        );
+
+      case QuestionType.TIME:
+        return (
+          <TextField
+            fullWidth
+            type="time"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            disabled
+          />
+        );
+
+      case QuestionType.FILE_UPLOAD:
+        return (
+          <Box>
+            <Button variant="outlined" size="small" component="label" disabled>
+              {question.allowMultiple ? "Upload Files" : "Upload File"}
+              <input
+                type="file"
+                hidden
+                multiple={question.allowMultiple}
+                accept={question.fileTypes?.join(",")}
+                disabled
+              />
+            </Button>
+            {question.allowMultiple && (
+              <Typography variant="caption" display="block" sx={{ mt: 0.5 }}>
+                Multiple files allowed
+              </Typography>
+            )}
+          </Box>
         );
 
       default:
@@ -344,495 +349,355 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
   return (
     <Grid container spacing={2}>
-      <Grid item xs={8}>
-        <Paper elevation={3} sx={{ p: 4 }}>
-          <Formik
-            initialValues={initialValues}
-            validationSchema={validationSchema}
-            onSubmit={handleSubmit}
-          >
-            {({ values, setFieldValue, resetForm, setValues }) => (
-              <Form>
-                {/* Survey Title */}
-                <Box mb={3}>
-                  <Typography variant="subtitle1" gutterBottom>
-                    Survey Title
-                  </Typography>
-                  <TextFieldWrapper
-                    name="title"
-                    fullWidth
-                    placeholder="Enter survey title"
-                    size="small"
-                  />
-                </Box>
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+      >
+        {({ values, resetForm, setValues }) => (
+          <>
+            <Grid item xs={8}>
+              <Paper elevation={3} sx={{ p: 4 }}>
+                <Form>
+                  {/* Survey Title */}
+                  <Box mb={3}>
+                    <Typography variant="subtitle1" gutterBottom>
+                      Survey Title
+                    </Typography>
+                    <TextFieldWrapper
+                      name="title"
+                      fullWidth
+                      placeholder="Enter survey title"
+                      size="small"
+                    />
+                  </Box>
 
-                {/* Description */}
-                <Box mb={3}>
-                  <Typography variant="subtitle1" gutterBottom>
-                    Description
-                  </Typography>
-                  <TextFieldWrapper
-                    name="description"
-                    fullWidth
-                    multiline
-                    rows={2}
-                    placeholder="Enter survey description"
-                    size="small"
-                  />
-                </Box>
+                  {/* Description */}
+                  <Box mb={3}>
+                    <Typography variant="subtitle1" gutterBottom>
+                      Description
+                    </Typography>
+                    <TextFieldWrapper
+                      name="description"
+                      fullWidth
+                      multiline
+                      rows={2}
+                      placeholder="Enter survey description"
+                      size="small"
+                    />
+                  </Box>
 
-                {/* Language Navigation Buttons */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    mb: 4,
-                  }}
-                >
+                  {/* Language Navigation Buttons */}
                   <Box
-                    role="tablist"
-                    aria-label="language buttons"
                     sx={{
                       display: "flex",
-                      borderRadius: 1,
-                      overflow: "hidden",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      mb: 4,
                     }}
                   >
-                    <Button
-                      role="tab"
-                      aria-selected={activeLanguage === Language.ENGLISH}
-                      value="ENGLISH"
-                      onClick={() => setActiveLanguage(Language.ENGLISH)}
+                    <Box
+                      role="tablist"
+                      aria-label="language buttons"
                       sx={{
-                        textTransform: "none",
-                        borderRadius: "8px 0 0 8px",
-                        fontWeight: 600,
-                        px: 3,
-                        py: 1.4,
-                        fontSize: "0.9rem",
-                        border: "1px solid",
-                        borderColor: "divider",
-                        bgcolor:
-                          activeLanguage === Language.ENGLISH
-                            ? "#6366f120"
-                            : "transparent",
-                        "&:hover": {
+                        display: "flex",
+                        borderRadius: 1,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Button
+                        role="tab"
+                        aria-selected={activeLanguage === Language.ENGLISH}
+                        value="ENGLISH"
+                        onClick={() => setActiveLanguage(Language.ENGLISH)}
+                        sx={{
+                          color: "black",
+                          textTransform: "none",
+                          borderRadius: "8px 0 0 8px",
+                          fontWeight: 600,
+                          px: 3,
+                          fontSize: "1rem",
+                          border: "1px solid",
+                          borderColor: "divider",
                           bgcolor:
                             activeLanguage === Language.ENGLISH
-                              ? "#6366f130"
-                              : "action.hover",
-                        },
-                      }}
-                    >
-                      English
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={activeLanguage === Language.SINHALA}
-                      value="SINHALA"
-                      onClick={() => setActiveLanguage(Language.SINHALA)}
-                      sx={{
-                        textTransform: "none",
-                        fontSize: "0.9rem",
-                        fontWeight: 600,
-                        px: 3,
-                        py: 1.4,
-                        borderRadius: 0,
-                        border: "1px solid",
-                        borderColor: "divider",
-                        ml: "-1px",
-                        bgcolor:
-                          activeLanguage === Language.SINHALA
-                            ? "#6366f120"
-                            : "transparent",
-                        "&:hover": {
+                              ? "#6366f120"
+                              : "transparent",
+                          "&:hover": {
+                            bgcolor:
+                              activeLanguage === Language.ENGLISH
+                                ? "#6366f130"
+                                : "action.hover",
+                          },
+                        }}
+                      >
+                        English
+                      </Button>
+                      <Button
+                        role="tab"
+                        aria-selected={activeLanguage === Language.SINHALA}
+                        value="SINHALA"
+                        onClick={() => setActiveLanguage(Language.SINHALA)}
+                        sx={{
+                          textTransform: "none",
+                          fontSize: "1rem",
+                          fontWeight: 600,
+                          px: 3,
+                          color: "black",
+                          borderRadius: 0,
+                          border: "1px solid",
+                          borderColor: "divider",
+                          ml: "-1px",
                           bgcolor:
                             activeLanguage === Language.SINHALA
-                              ? "#6366f130"
-                              : "action.hover",
-                        },
-                      }}
-                    >
-                      සිංහල
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={activeLanguage === Language.TAMIL}
-                      value="TAMIL"
-                      onClick={() => setActiveLanguage(Language.TAMIL)}
-                      sx={{
-                        textTransform: "none",
-                        borderRadius: "0 8px 8px 0",
-                        fontWeight: 600,
-                        px: 3,
-                        py: 1.4,
-                        fontSize: "0.9rem",
-                        border: "1px solid",
-                        borderColor: "divider",
-                        ml: "-1px",
-                        bgcolor:
-                          activeLanguage === Language.TAMIL
-                            ? "#6366f120"
-                            : "transparent",
-                        "&:hover": {
+                              ? "#6366f120"
+                              : "transparent",
+                          "&:hover": {
+                            bgcolor:
+                              activeLanguage === Language.SINHALA
+                                ? "#6366f130"
+                                : "action.hover",
+                          },
+                        }}
+                      >
+                        සිංහල
+                      </Button>
+                      <Button
+                        role="tab"
+                        aria-selected={activeLanguage === Language.TAMIL}
+                        value="TAMIL"
+                        onClick={() => setActiveLanguage(Language.TAMIL)}
+                        sx={{
+                          textTransform: "none",
+                          borderRadius: "0 8px 8px 0",
+                          fontWeight: 600,
+                          px: 3,
+                          color: "black",
+                          fontSize: "1rem",
+                          border: "1px solid",
+                          borderColor: "divider",
+                          ml: "-1px",
                           bgcolor:
                             activeLanguage === Language.TAMIL
-                              ? "#6366f130"
-                              : "action.hover",
-                        },
-                      }}
-                    >
-                      தமிழ்
-                    </Button>
+                              ? "#6366f120"
+                              : "transparent",
+                          "&:hover": {
+                            bgcolor:
+                              activeLanguage === Language.TAMIL
+                                ? "#6366f130"
+                                : "action.hover",
+                          },
+                        }}
+                      >
+                        தமிழ்
+                      </Button>
+                    </Box>
                   </Box>
-                </Box>
 
-                {/* Questions Section */}
-                <Box mb={4}>
-                  <DragDropContext
-                    onDragEnd={(result) =>
-                      handleDragEnd(result, values, setValues)
-                    }
-                  >
-                    <Droppable droppableId="questions">
-                      {(provided) => (
-                        <div
-                          {...provided.droppableProps}
-                          ref={provided.innerRef}
-                        >
-                          {values.questions.map((question, index) => (
-                            <Draggable
-                              key={question.id}
-                              draggableId={question.id}
-                              index={index}
+                  {/* Questions Section */}
+                  <Box mb={4}>
+                    {values.questions.length === 0 ? (
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          p: 4,
+                          textAlign: "center",
+                          border: "2px dashed #d1d5db",
+                          borderRadius: 2,
+                          backgroundColor: "#f9fafb",
+                        }}
+                      >
+                        <Typography color="text.secondary" mb={2}>
+                          No questions added yet
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Use the form on the right to add questions to your
+                          questionnaire
+                        </Typography>
+                      </Paper>
+                    ) : (
+                      <DragDropContext
+                        onDragEnd={(result) =>
+                          handleDragEnd(result, values, setValues)
+                        }
+                      >
+                        <Droppable droppableId="questions">
+                          {(provided) => (
+                            <div
+                              {...provided.droppableProps}
+                              ref={provided.innerRef}
                             >
-                              {(provided) => (
-                                <Box
-                                  ref={provided.innerRef}
-                                  {...provided.draggableProps}
-                                  mb={2}
+                              {values.questions.map((question, index) => (
+                                <Draggable
+                                  key={question.id}
+                                  draggableId={question.id}
+                                  index={index}
                                 >
-                                  <Paper
-                                    elevation={1}
-                                    sx={{
-                                      p: 2,
-                                      borderLeft: "4px solid",
-                                      borderColor: question.required
-                                        ? "#6366f1"
-                                        : "#d1d5db",
-                                    }}
-                                  >
+                                  {(provided) => (
                                     <Box
-                                      display="flex"
-                                      justifyContent="space-between"
-                                      alignItems="center"
-                                      mb={1}
+                                      ref={provided.innerRef}
+                                      {...provided.draggableProps}
+                                      mb={2}
                                     >
-                                      <Box display="flex" alignItems="center">
-                                        <Box
-                                          {...provided.dragHandleProps}
-                                          sx={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            color: "#6b7280",
-                                            mr: 1,
-                                          }}
-                                        >
-                                          <DragIndicatorIcon />
-                                        </Box>
-                                        <Box
-                                          sx={{
-                                            backgroundColor: "#6366f1",
-                                            color: "white",
-                                            borderRadius: "50%",
-                                            width: 28,
-                                            height: 28,
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            mr: 2,
-                                          }}
-                                        >
-                                          {index + 1}
-                                        </Box>
-                                        {question.text[activeLanguage]}
-                                        <Box
-                                          ml={2}
-                                          display="flex"
-                                          alignItems="center"
-                                        >
-                                          <FormControlLabel
-                                            control={
-                                              <Checkbox
-                                                size="small"
-                                                checked={question.required}
-                                                onChange={(e) => {
-                                                  const updatedQuestions = [
-                                                    ...values.questions,
-                                                  ];
-                                                  updatedQuestions[
-                                                    index
-                                                  ].required = e.target.checked;
-                                                  setFieldValue(
-                                                    "questions",
-                                                    updatedQuestions
-                                                  );
-                                                }}
-                                              />
-                                            }
-                                            label="Required"
-                                          />
-                                          <FormControl
-                                            variant="outlined"
-                                            size="small"
-                                            sx={{ minWidth: 120, ml: 2 }}
-                                          >
-                                            <Select
-                                              value={question.type}
-                                              onChange={(e) => {
-                                                const updatedQuestions = [
-                                                  ...values.questions,
-                                                ];
-                                                updatedQuestions[index].type = e
-                                                  .target.value as QuestionType;
-                                                setFieldValue(
-                                                  "questions",
-                                                  updatedQuestions
-                                                );
-                                              }}
-                                            >
-                                              <MenuItem
-                                                value={
-                                                  QuestionType.SINGLE_CHOICE
-                                                }
-                                              >
-                                                Single Choice
-                                              </MenuItem>
-                                              <MenuItem
-                                                value={
-                                                  QuestionType.MULTIPLE_CHOICE
-                                                }
-                                              >
-                                                Multiple Choice
-                                              </MenuItem>
-                                              <MenuItem
-                                                value={QuestionType.DROPDOWN}
-                                              >
-                                                Dropdown
-                                              </MenuItem>
-                                              <MenuItem
-                                                value={QuestionType.TEXT}
-                                              >
-                                                Text
-                                              </MenuItem>
-                                            </Select>
-                                          </FormControl>
-                                        </Box>
-                                      </Box>
-                                      <IconButton
-                                        color="error"
-                                        onClick={() =>
-                                          removeQuestion(
-                                            question.id,
-                                            values,
-                                            setValues
-                                          )
-                                        }
-                                      >
-                                        <DeleteOutlineIcon />
-                                      </IconButton>
-                                    </Box>
-
-                                    {/* Question preview */}
-                                    <Box pl={5}>
-                                      <Box sx={{ opacity: 0.8, mb: 2 }}>
-                                        {renderQuestionByType(
-                                          question,
-                                          values,
-                                          index
-                                        )}
-                                      </Box>
-
-                                      {/* Options management (if not a text question) */}
-                                      {question.type !== QuestionType.TEXT && (
-                                        <Box>
-                                          <Typography
-                                            variant="body2"
-                                            fontWeight="bold"
-                                            gutterBottom
-                                          >
-                                            Options:
-                                          </Typography>
-                                          {question.options.map(
-                                            (option, optIndex) => (
-                                              <Box
-                                                key={option.id}
-                                                display="flex"
-                                                alignItems="center"
-                                                mb={1}
-                                                sx={{ ml: 2 }}
-                                              >
-                                                <TextField
-                                                  size="small"
-                                                  value={
-                                                    option.text[activeLanguage]
-                                                  }
-                                                  onChange={(e) => {
-                                                    const updatedQuestions = [
-                                                      ...values.questions,
-                                                    ];
-                                                    updatedQuestions[
-                                                      index
-                                                    ].options[optIndex].text[
-                                                      activeLanguage
-                                                    ] = e.target.value;
-                                                    setFieldValue(
-                                                      "questions",
-                                                      updatedQuestions
-                                                    );
-                                                  }}
-                                                  sx={{ mr: 2, minWidth: 200 }}
-                                                />
-                                                <IconButton
-                                                  size="small"
-                                                  color="error"
-                                                  onClick={() =>
-                                                    removeOption(
-                                                      question.id,
-                                                      option.id,
-                                                      values,
-                                                      setValues
-                                                    )
-                                                  }
-                                                  disabled={
-                                                    question.options.length <= 1
-                                                  }
-                                                >
-                                                  <DeleteOutlineIcon fontSize="small" />
-                                                </IconButton>
-                                              </Box>
-                                            )
-                                          )}
-                                          <Button
-                                            startIcon={<AddCircleOutlineIcon />}
-                                            variant="outlined"
-                                            size="small"
-                                            sx={{ mt: 1, ml: 2 }}
-                                          >
-                                            Add Option
-                                          </Button>
-                                        </Box>
-                                      )}
-                                    </Box>
-
-                                    {/* Category Badge */}
-                                    <Box
-                                      display="flex"
-                                      justifyContent="flex-end"
-                                      mt={2}
-                                    >
-                                      <Box
+                                      {/* Simplified question view */}
+                                      <Paper
+                                        elevation={1}
                                         sx={{
-                                          backgroundColor:
-                                            question.category === "Payment"
-                                              ? "#ede9fe"
-                                              : question.category ===
-                                                "Connection"
-                                              ? "#e0f2fe"
-                                              : question.category === "Shopping"
-                                              ? "#fef3c7"
-                                              : "#f3f4f6",
-                                          color:
-                                            question.category === "Payment"
-                                              ? "#6d28d9"
-                                              : question.category ===
-                                                "Connection"
-                                              ? "#0284c7"
-                                              : question.category === "Shopping"
-                                              ? "#d97706"
-                                              : "#4b5563",
-                                          py: 0.5,
-                                          px: 1.5,
-                                          borderRadius: 4,
-                                          fontSize: "0.75rem",
-                                          fontWeight: 500,
+                                          p: 3,
+                                          borderLeft: "4px solid",
+                                          borderColor: "#8a38f5",
+                                          backgroundColor: "#f5f8ff",
                                         }}
                                       >
-                                        {question.category}
-                                      </Box>
-                                    </Box>
-                                  </Paper>
-                                </Box>
-                              )}
-                            </Draggable>
-                          ))}
-                          {provided.placeholder}
-                        </div>
-                      )}
-                    </Droppable>
-                  </DragDropContext>
+                                        {/* Question header with drag handle and number */}
+                                        <Box
+                                          display="flex"
+                                          justifyContent="space-between"
+                                          alignItems="flex-start"
+                                          mb={2}
+                                        >
+                                          <Box
+                                            display="flex"
+                                            alignItems="center"
+                                          >
+                                            <Box
+                                              {...provided.dragHandleProps}
+                                              sx={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                color: "#6b7280",
+                                                mr: 1,
+                                                cursor: "grab",
+                                              }}
+                                            >
+                                              <MenuIcon />
+                                            </Box>
 
-                  <Box mt={2} display="flex" justifyContent="center">
+                                            <Box
+                                              sx={{
+                                                backgroundColor: "#6366f1",
+                                                color: "white",
+                                                borderRadius: "50%",
+                                                width: 28,
+                                                height: 28,
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                mr: 2,
+                                                fontWeight: "bold",
+                                              }}
+                                            >
+                                              {index + 1}
+                                            </Box>
+                                            {/* Question text */}
+                                            <Typography variant="h2">
+                                              {question.text[activeLanguage]}
+                                              {question.required && (
+                                                <Typography
+                                                  component="span"
+                                                  color="error"
+                                                  sx={{ ml: 0.5 }}
+                                                >
+                                                  *
+                                                </Typography>
+                                              )}
+                                            </Typography>
+                                          </Box>
+
+                                          {/* Delete button */}
+                                          <IconButton
+                                            color="error"
+                                            onClick={() =>
+                                              removeQuestion(
+                                                question.id,
+                                                values,
+                                                setValues
+                                              )
+                                            }
+                                            size="small"
+                                            sx={{
+                                              backgroundColor: "#fee2e2",
+                                              "&:hover": {
+                                                backgroundColor: "#fecaca",
+                                              },
+                                            }}
+                                          >
+                                            <DeleteOutlineIcon />
+                                          </IconButton>
+                                        </Box>
+
+                                        {/* Question preview */}
+                                        <Box sx={{ mt: 2 }}>
+                                          {renderQuestionByType(
+                                            question,
+                                            activeLanguage
+                                          )}
+                                        </Box>
+                                      </Paper>
+                                    </Box>
+                                  )}
+                                </Draggable>
+                              ))}
+                              {provided.placeholder}
+                            </div>
+                          )}
+                        </Droppable>
+                      </DragDropContext>
+                    )}
+                  </Box>
+
+                  {/* Action Buttons */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      mt: 4,
+                    }}
+                  >
                     <Button
-                      startIcon={<AddCircleOutlineIcon />}
                       variant="outlined"
+                      startIcon={<RefreshIcon />}
+                      onClick={() => resetForm()}
                       sx={{
-                        borderColor: "#6366f1",
-                        color: "#6366f1",
+                        borderRadius: "5px",
+                        color: "#383737ff",
+                        borderColor: "#d1d5db",
                         "&:hover": {
-                          borderColor: "#4f46e5",
-                          backgroundColor: "#6366f10a",
+                          borderColor: "#9ca3af",
+                          color: "#666666ff",
                         },
                       }}
                     >
-                      Add Question
+                      Reset Form
+                    </Button>
+                    <Button
+                      startIcon={<CheckCircleOutlineIcon />}
+                      variant="contained"
+                      type="submit"
+                      sx={{
+                        backgroundColor: "#10b981",
+                        "&:hover": { backgroundColor: "#059669" },
+                        borderRadius: "5px",
+                      }}
+                    >
+                      Create Questionnaire
                     </Button>
                   </Box>
-                </Box>
+                </Form>
+              </Paper>
+            </Grid>
 
-                {/* Action Buttons */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    mt: 4,
-                  }}
-                >
-                  <Button
-                    variant="outlined"
-                    startIcon={<RefreshIcon />}
-                    onClick={() => resetForm()}
-                    sx={{
-                      borderRadius: "5px",
-                      color: "#383737ff",
-                      borderColor: "#d1d5db",
-                      "&:hover": { borderColor: "#9ca3af", color: "#666666ff" },
-                    }}
-                  >
-                    Reset Form
-                  </Button>
-                  <Button
-                    startIcon={<CheckCircleOutlineIcon />}
-                    variant="contained"
-                    type="submit"
-                    sx={{
-                      backgroundColor: "#10b981",
-                      "&:hover": { backgroundColor: "#059669" },
-                      borderRadius: "5px",
-                    }}
-                  >
-                    Create Questionnaire
-                  </Button>
-                </Box>
-              </Form>
-            )}
-          </Formik>
-        </Paper>
-      </Grid>
-      <Grid item xs={4}>
-        <AddNewQuestion />
-      </Grid>
+            {/* Add the AddNewQuestion component with access to the same Formik context */}
+            <Grid item xs={4}>
+              <AddNewQuestion
+                onQuestionAdded={(newQuestion) => {
+                  handleAddQuestion(newQuestion, setValues, values);
+                }}
+              />
+            </Grid>
+          </>
+        )}
+      </Formik>
     </Grid>
   );
 };

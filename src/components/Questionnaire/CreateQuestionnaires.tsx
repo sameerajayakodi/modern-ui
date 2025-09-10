@@ -15,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Form, Formik } from "formik";
+import { useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
 
@@ -39,6 +40,7 @@ interface FormData {
 }
 
 export const CreateNewQuestionnaires = (props: Props) => {
+  const navigate = useNavigate();
   const initialValues: FormData = {
     questionerId: "",
     questionerName: "",
@@ -72,6 +74,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
       props.onSubmit(values);
     }
     console.log("Form submitted:", values);
+    navigate("/questionnaires/new-questionnaire-second", { state: values });
   };
 
   // Templates configuration

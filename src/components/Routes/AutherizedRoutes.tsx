@@ -47,11 +47,15 @@ function AuthorizedRoutes() {
       element: <CreateQuestionnaire />,
     },
     {
+      path: "/questionnaires/template",
+      element: <QuestionnaireBuilder />,
+    },
+    {
       path: "questionnaires/new-questionnaire-second",
       element: <QuestionnaireBuilder />,
     },
     {
-      path: "questionnaires/template",
+      path: "questionnaires/new-questionnaire-second",
       element: <SurveyMain />,
     },
     {
