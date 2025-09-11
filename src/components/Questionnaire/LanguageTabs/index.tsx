@@ -38,36 +38,28 @@ const LanguageTabs: React.FC<LanguageTabsProps> = ({
         {options.map((option, index) => {
           const isFirst = index === 0;
           const isLast = index === options.length - 1;
+          const isActive = activeValue === option.value;
 
           return (
             <Button
               key={option.value}
               role="tab"
-              aria-selected={activeValue === option.value}
               onClick={() => onChange(option.value)}
               sx={{
                 color: "black",
                 textTransform: "none",
+                borderRadius: isFirst
+                  ? "8px 0 0 8px"
+                  : isLast
+                  ? "0 8px 8px 0"
+                  : 0,
                 fontWeight: 600,
                 px: 3,
                 fontSize: "1rem",
                 border: "1px solid",
                 borderColor: "divider",
                 ml: index > 0 ? "-1px" : 0,
-                borderRadius:
-                  isFirst && isLast
-                    ? "8px"
-                    : isFirst
-                    ? "8px 0 0 8px"
-                    : isLast
-                    ? "0 8px 8px 0"
-                    : 0,
-                backgroundColor:
-                  activeValue === option.value ? "#6366f120" : "transparent",
-                "&:hover": {
-                  backgroundColor:
-                    activeValue === option.value ? "#6366f130" : "action.hover",
-                },
+                backgroundColor: isActive ? "#6366f120" : "inherit",
               }}
             >
               {option.label}

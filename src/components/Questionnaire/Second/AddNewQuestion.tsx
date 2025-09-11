@@ -19,6 +19,7 @@ import { FieldArray, Form, Formik, getIn } from "formik";
 import { useState } from "react";
 import * as Yup from "yup";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
+import LanguageTabs from "../LanguageTabs";
 
 interface QuestionFormData {
   questionIdentifier?: string;
@@ -42,7 +43,6 @@ interface QuestionFormData {
   maxValue?: number;
   allowMultiple?: boolean;
   fileTypes?: string[];
-  // Controls whether identifier is required
   requireIdentifier?: boolean;
 }
 
@@ -52,14 +52,49 @@ enum Language {
   TAMIL = "tamil",
 }
 
+// Language display names
+const LANGUAGE_DISPLAY_NAMES: Record<Language, string> = {
+  [Language.ENGLISH]: "English",
+  [Language.SINHALA]: "සිංහල",
+  [Language.TAMIL]: "தமிழ்",
+};
+
 interface AddNewQuestionProps {
   onQuestionAdded?: (question: QuestionFormData) => void;
+  supportedLanguages?: Language[];
+  activeLanguage?: Language;
+  onLanguageChange?: (language: Language) => void;
 }
 
-const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
-  const [activeLanguage, setActiveLanguage] = useState<Language>(
+const AddNewQuestion = ({
+  onQuestionAdded,
+  supportedLanguages = [Language.ENGLISH, Language.SINHALA, Language.TAMIL],
+  activeLanguage: parentActiveLanguage,
+  onLanguageChange,
+}: AddNewQuestionProps) => {
+  // Use the parent's active language if provided, otherwise use our own state
+  const [localActiveLanguage, setLocalActiveLanguage] = useState<Language>(
     Language.ENGLISH
   );
+
+  // Determine which active language to use - parent's or local
+  const activeLanguage = parentActiveLanguage || localActiveLanguage;
+
+  // Handle language change
+  const handleLanguageChange = (value: string) => {
+    const lang = value as Language;
+    if (onLanguageChange) {
+      onLanguageChange(lang);
+    } else {
+      setLocalActiveLanguage(lang);
+    }
+  };
+
+  // Generate language options based on supported languages
+  const languageOptions = supportedLanguages.map((lang) => ({
+    label: LANGUAGE_DISPLAY_NAMES[lang],
+    value: lang,
+  }));
 
   const initialValues: QuestionFormData = {
     questionIdentifier: "",
@@ -79,60 +114,65 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
     requireIdentifier: true, // default required
   };
 
-  // Validation schema with conditional identifier requirement
-  const validationSchema = Yup.object({
-    requireIdentifier: Yup.boolean(),
-    questionIdentifier: Yup.string().when("requireIdentifier", {
-      is: true,
-      then: (schema) => schema.required("Question identifier is required"),
-      otherwise: (schema) =>
-        schema
-          .transform((v) => (typeof v === "string" ? v.trim() : v))
-          .nullable(), // optional when not required
-    }),
-    questionType: Yup.string().required("Please select a question type"),
-    questionTitle: Yup.object().shape({
-      english: Yup.string().required("Question title in English is required"),
-      sinhala: Yup.string().required("Question title in Sinhala is required"),
-      tamil: Yup.string().required("Question title in Tamil is required"),
-    }),
-    answerOptions: Yup.array().when("questionType", {
-      is: (type: string) => ["dropdown", "checkboxes", "radio"].includes(type),
-      then: (schema) =>
-        schema
-          .of(
-            Yup.object().shape({
-              text: Yup.object().shape({
-                english: Yup.string().required(
-                  "Option text in English is required"
-                ),
-                sinhala: Yup.string().required(
-                  "Option text in Sinhala is required"
-                ),
-                tamil: Yup.string().required(
-                  "Option text in Tamil is required"
-                ),
-              }),
-              code: Yup.string().required("Option code is required"),
-            })
-          )
-          .min(1, "At least one answer option is required"),
-    }),
-    minValue: Yup.number().when("questionType", {
-      is: "number",
-      then: (schema) => schema.nullable(),
-    }),
-    maxValue: Yup.number().when("questionType", {
-      is: "number",
-      then: (schema) =>
-        schema
-          .nullable()
-          .moreThan(
-            Yup.ref("minValue"),
-            "Max value must be greater than min value"
-          ),
-    }),
-  });
+  // Generate dynamic validation schema based on supported languages
+  const generateValidationSchema = () => {
+    const titleShape: Record<string, any> = {};
+    supportedLanguages.forEach((lang) => {
+      titleShape[lang] = Yup.string().required(
+        `Question title in ${LANGUAGE_DISPLAY_NAMES[lang]} is required`
+      );
+    });
+
+    const optionTextShape: Record<string, any> = {};
+    supportedLanguages.forEach((lang) => {
+      optionTextShape[lang] = Yup.string().required(
+        `Option text in ${LANGUAGE_DISPLAY_NAMES[lang]} is required`
+      );
+    });
+
+    return Yup.object({
+      requireIdentifier: Yup.boolean(),
+      questionIdentifier: Yup.string().when("requireIdentifier", {
+        is: true,
+        then: (schema) => schema.required("Question identifier is required"),
+        otherwise: (schema) =>
+          schema
+            .transform((v) => (typeof v === "string" ? v.trim() : v))
+            .nullable(),
+      }),
+      questionType: Yup.string().required("Please select a question type"),
+      questionTitle: Yup.object().shape(titleShape),
+      answerOptions: Yup.array().when("questionType", {
+        is: (type: string) =>
+          ["dropdown", "checkboxes", "radio"].includes(type),
+        then: (schema) =>
+          schema
+            .of(
+              Yup.object().shape({
+                text: Yup.object().shape(optionTextShape),
+                code: Yup.string().required("Option code is required"),
+              })
+            )
+            .min(1, "At least one answer option is required"),
+      }),
+      minValue: Yup.number().when("questionType", {
+        is: "number",
+        then: (schema) => schema.nullable(),
+      }),
+      maxValue: Yup.number().when("questionType", {
+        is: "number",
+        then: (schema) =>
+          schema
+            .nullable()
+            .moreThan(
+              Yup.ref("minValue"),
+              "Max value must be greater than min value"
+            ),
+      }),
+    });
+  };
+
+  const validationSchema = generateValidationSchema();
 
   // Handle form submission
   const handleSubmit = (values: QuestionFormData, { resetForm }: any) => {
@@ -147,7 +187,6 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
     const finalFormData = {
       ...rest,
       questionIdentifier,
-      // We keep all fields in the payload to make it easier to convert in the parent component
     };
 
     console.log("Question form submitted:", finalFormData);
@@ -204,84 +243,18 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
           <SettingsIcon sx={{ color: "#666" }} />
         </Box>
 
-        {/* Language Navigation Buttons */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            mb: 4,
-          }}
-        >
-          <Box
-            role="tablist"
-            aria-label="language buttons"
-            sx={{
-              display: "flex",
-              borderRadius: 1,
-              overflow: "hidden",
-            }}
-          >
-            <Button
-              role="tab"
-              onClick={() => setActiveLanguage(Language.ENGLISH)}
-              sx={{
-                color: "black",
-                textTransform: "none",
-                borderRadius: "8px 0 0 8px",
-                fontWeight: 600,
-                px: 3,
-                fontSize: "1rem",
-                border: "1px solid",
-                borderColor: "divider",
-                backgroundColor:
-                  activeLanguage === Language.ENGLISH ? "#6366f120" : "inherit",
-              }}
-            >
-              English
-            </Button>
-            <Button
-              onClick={() => setActiveLanguage(Language.SINHALA)}
-              role="tab"
-              value="SINHALA"
-              sx={{
-                backgroundColor:
-                  activeLanguage === Language.SINHALA ? "#6366f120" : "inherit",
-                textTransform: "none",
-                fontSize: "1rem",
-                fontWeight: 600,
-                px: 3,
-                color: "black",
-                borderRadius: 0,
-                border: "1px solid",
-                borderColor: "divider",
-                ml: "-1px",
-              }}
-            >
-              සිංහල
-            </Button>
-            <Button
-              onClick={() => setActiveLanguage(Language.TAMIL)}
-              role="tab"
-              value="TAMIL"
-              sx={{
-                backgroundColor:
-                  activeLanguage === Language.TAMIL ? "#6366f120" : "inherit",
-                textTransform: "none",
-                borderRadius: "0 8px 8px 0",
-                fontWeight: 600,
-                px: 3,
-                color: "black",
-                fontSize: "1rem",
-                border: "1px solid",
-                borderColor: "divider",
-                ml: "-1px",
-              }}
-            >
-              தமிழ்
-            </Button>
+        {/* Language Navigation using LanguageTabs component */}
+        {supportedLanguages.length > 1 && (
+          <Box sx={{ mb: 3 }}>
+            <LanguageTabs
+              options={languageOptions}
+              activeValue={activeLanguage}
+              onChange={(value: string) =>
+                handleLanguageChange(value as Language)
+              }
+            />
           </Box>
-        </Box>
+        )}
 
         <Formik
           initialValues={initialValues}
@@ -297,15 +270,14 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
             isValid,
             submitCount,
           }) => {
-            const allLanguageTitlesFilled =
-              values.questionTitle.english.trim() !== "" &&
-              values.questionTitle.sinhala.trim() !== "" &&
-              values.questionTitle.tamil.trim() !== "";
+            // Check if all required language titles are filled
+            const allLanguageTitlesFilled = supportedLanguages.every(
+              (lang) => values.questionTitle[lang]?.trim() !== ""
+            );
 
-            const anyTitleTouched =
-              !!getIn(touched, "questionTitle.english") ||
-              !!getIn(touched, "questionTitle.sinhala") ||
-              !!getIn(touched, "questionTitle.tamil");
+            const anyTitleTouched = supportedLanguages.some(
+              (lang) => !!getIn(touched, `questionTitle.${lang}`)
+            );
 
             const showAllLangsError =
               !allLanguageTitlesFilled && (anyTitleTouched || submitCount > 0);
@@ -416,7 +388,7 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
                   </Typography>
                   <TextFieldWrapper
                     name={`questionTitle.${activeLanguage}`}
-                    placeholder={`Type your question here in ${activeLanguage}`}
+                    placeholder={`Type your question here in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
                     fullWidth
                     size="small"
                     error={Boolean(titleFieldTouched && titleFieldError)}
@@ -547,7 +519,7 @@ const AddNewQuestion = ({ onQuestionAdded }: AddNewQuestionProps) => {
                             >
                               <TextFieldWrapper
                                 name={`answerOptions[${index}].text.${activeLanguage}`}
-                                placeholder={`Option text in ${activeLanguage}`}
+                                placeholder={`Option text in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
                                 fullWidth
                                 size="small"
                               />
