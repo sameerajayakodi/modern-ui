@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -19,16 +20,17 @@ import {
   Typography,
 } from "@mui/material";
 import { Form, Formik } from "formik";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import { useLocation } from "react-router-dom";
 import * as Yup from "yup";
-import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
+import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
+import LanguageTabs from "../LanguageTabs";
 import AddNewQuestion from "./AddNewQuestion";
 
 // Question types
 enum QuestionType {
   TEXT = "text",
-
   SINGLE_CHOICE = "radio",
   DROPDOWN = "dropdown",
   CHECKBOXES = "checkboxes",
@@ -38,20 +40,39 @@ enum QuestionType {
   NUMBER = "number",
 }
 
-// Language enum
+// Language enum and mapping
 enum Language {
   ENGLISH = "english",
   SINHALA = "sinhala",
   TAMIL = "tamil",
 }
 
+// Language code to enum mapping
+const LANGUAGE_CODE_TO_ENUM: Record<string, Language> = {
+  en: Language.ENGLISH,
+  si: Language.SINHALA,
+  ta: Language.TAMIL,
+};
+
+// Language enum to code mapping
+const LANGUAGE_ENUM_TO_CODE: Record<Language, string> = {
+  [Language.ENGLISH]: "en",
+  [Language.SINHALA]: "si",
+  [Language.TAMIL]: "ta",
+};
+
+// Language display names
+const LANGUAGE_DISPLAY_NAMES: Record<Language, string> = {
+  [Language.ENGLISH]: "English",
+  [Language.SINHALA]: "සිංහල",
+  [Language.TAMIL]: "தமிழ்",
+};
+
 // Question option model
 interface QuestionOption {
   id: string;
   text: {
-    [Language.ENGLISH]: string;
-    [Language.SINHALA]: string;
-    [Language.TAMIL]: string;
+    [key in Language]?: string;
   };
   code: string;
 }
@@ -63,9 +84,7 @@ interface Question {
   type: QuestionType;
   required: boolean;
   text: {
-    [Language.ENGLISH]: string;
-    [Language.SINHALA]: string;
-    [Language.TAMIL]: string;
+    [key in Language]?: string;
   };
   options: QuestionOption[];
   category?: string;
@@ -77,12 +96,14 @@ interface Question {
 
 // Form data model
 interface FormData {
-  title: string;
-  description: string;
+  survey_title: {
+    [key in Language]?: string;
+  };
+  description: {
+    [key in Language]?: string;
+  };
   languages: {
-    [Language.ENGLISH]: boolean;
-    [Language.SINHALA]: boolean;
-    [Language.TAMIL]: boolean;
+    [key in Language]: boolean;
   };
   questions: Question[];
 }
@@ -113,31 +134,109 @@ interface QuestionFormData {
   requireIdentifier?: boolean;
 }
 
+interface ReceivedFormData {
+  questionnaire_name: string;
+  supported_languages: string[];
+  distribution_medium: string[];
+  template: string;
+}
+
 interface Props {
   onSubmit?: (values: FormData) => void;
 }
 
 const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
+  const location = useLocation();
+  const processedFormData = location.state;
+  const [receivedFormData, setReceivedFormData] =
+    useState<ReceivedFormData | null>(null);
+
+  // Get supported languages from receivedFormData
+  const [supportedLanguages, setSupportedLanguages] = useState<Language[]>([
+    Language.ENGLISH,
+  ]);
+
+  // Set active language (default to first supported language)
   const [activeLanguage, setActiveLanguage] = useState<Language>(
     Language.ENGLISH
   );
 
+  // Initialize form data based on receivedFormData
+  useEffect(() => {
+    if (processedFormData) {
+      setReceivedFormData(processedFormData);
+      console.log("Received form data:", processedFormData);
+      // Extract supported languages from receivedFormData
+      if (
+        processedFormData.supported_languages &&
+        Array.isArray(processedFormData.supported_languages)
+      ) {
+        const languages = processedFormData.supported_languages
+          .map((code) => LANGUAGE_CODE_TO_ENUM[code])
+          .filter(Boolean) as Language[];
+
+        if (languages.length > 0) {
+          setSupportedLanguages(languages);
+          setActiveLanguage(languages[0]);
+        }
+      }
+    }
+  }, [processedFormData]);
+
+  // Generate language options for the LanguageTabs component
+  const languageOptions = supportedLanguages.map((lang) => ({
+    label: LANGUAGE_DISPLAY_NAMES[lang],
+    value: lang,
+  }));
+
+  // Initialize languages object for form data
+  const initialLanguagesState: { [key in Language]: boolean } = {
+    [Language.ENGLISH]: false,
+    [Language.SINHALA]: false,
+    [Language.TAMIL]: false,
+  };
+
+  // Set supported languages to true
+  supportedLanguages.forEach((lang) => {
+    initialLanguagesState[lang] = true;
+  });
+
   // Initial form values
   const initialValues: FormData = {
-    title: "",
-    description: "",
-    languages: {
-      [Language.ENGLISH]: true,
-      [Language.SINHALA]: false,
-      [Language.TAMIL]: false,
-    },
+    survey_title: {},
+    description: {},
+    languages: initialLanguagesState,
     questions: [],
   };
 
   // Validation schema
-  const validationSchema = Yup.object({
-    title: Yup.string().required("Title is required"),
-    description: Yup.string().required("Description is required"),
+  const validationSchema = Yup.object().shape({
+    survey_title: Yup.object().test(
+      "requiredLanguages",
+      "Survey title is required for all supported languages",
+      function (value) {
+        const { languages } = this.parent;
+        for (const lang in languages) {
+          if (languages[lang] && !value?.[lang as Language]) {
+            return false;
+          }
+        }
+        return true;
+      }
+    ),
+    description: Yup.object().test(
+      "requiredLanguages",
+      "Description is required for all supported languages",
+      function (value) {
+        const { languages } = this.parent;
+        for (const lang in languages) {
+          if (languages[lang] && !value?.[lang as Language]) {
+            return false;
+          }
+        }
+        return true;
+      }
+    ),
   });
 
   // Handle question reordering via drag and drop
@@ -186,26 +285,63 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       // Generate unique ID for the question
       const newQuestionId = `q${Date.now()}`;
 
+      // Convert QuestionFormData text fields to match our Question model
+      const questionText: { [key in Language]?: string } = {};
+      const optionsText: Array<{
+        id: string;
+        text: { [key in Language]?: string };
+        code: string;
+      }> = [];
+
+      // Map text fields to appropriate language keys
+      supportedLanguages.forEach((lang) => {
+        if (
+          lang === Language.ENGLISH &&
+          newQuestionData.questionTitle.english
+        ) {
+          questionText[lang] = newQuestionData.questionTitle.english;
+        } else if (
+          lang === Language.SINHALA &&
+          newQuestionData.questionTitle.sinhala
+        ) {
+          questionText[lang] = newQuestionData.questionTitle.sinhala;
+        } else if (
+          lang === Language.TAMIL &&
+          newQuestionData.questionTitle.tamil
+        ) {
+          questionText[lang] = newQuestionData.questionTitle.tamil;
+        }
+      });
+
+      // Map option text fields to appropriate language keys
+      newQuestionData.answerOptions.forEach((opt, index) => {
+        const optionText: { [key in Language]?: string } = {};
+
+        supportedLanguages.forEach((lang) => {
+          if (lang === Language.ENGLISH && opt.text.english) {
+            optionText[lang] = opt.text.english;
+          } else if (lang === Language.SINHALA && opt.text.sinhala) {
+            optionText[lang] = opt.text.sinhala;
+          } else if (lang === Language.TAMIL && opt.text.tamil) {
+            optionText[lang] = opt.text.tamil;
+          }
+        });
+
+        optionsText.push({
+          id: `opt${index + 1}_${newQuestionId}`,
+          text: optionText,
+          code: opt.code,
+        });
+      });
+
       // Map the question form data to the Question interface
       const newQuestion: Question = {
         id: newQuestionId,
         questionIdentifier: newQuestionData.questionIdentifier || newQuestionId,
         type: newQuestionData.questionType as QuestionType,
         required: newQuestionData.isRequired,
-        text: {
-          [Language.ENGLISH]: newQuestionData.questionTitle.english,
-          [Language.SINHALA]: newQuestionData.questionTitle.sinhala,
-          [Language.TAMIL]: newQuestionData.questionTitle.tamil,
-        },
-        options: newQuestionData.answerOptions.map((opt, index) => ({
-          id: `opt${index + 1}_${newQuestionId}`,
-          text: {
-            [Language.ENGLISH]: opt.text.english,
-            [Language.SINHALA]: opt.text.sinhala,
-            [Language.TAMIL]: opt.text.tamil,
-          },
-          code: opt.code,
-        })),
+        text: questionText,
+        options: optionsText,
         minValue: newQuestionData.minValue,
         maxValue: newQuestionData.maxValue,
         allowMultiple: newQuestionData.allowMultiple,
@@ -219,7 +355,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         questions: [...values.questions, newQuestion],
       });
     },
-    []
+    [supportedLanguages]
   );
 
   // Render question based on type (this is for the preview)
@@ -236,7 +372,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                 key={option.id}
                 value={option.id}
                 control={<Radio disabled />}
-                label={option.text[activeLanguage]}
+                label={option.text[activeLanguage] || ""}
               />
             ))}
           </RadioGroup>
@@ -249,7 +385,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
               <FormControlLabel
                 key={option.id}
                 control={<Checkbox disabled />}
-                label={option.text[activeLanguage]}
+                label={option.text[activeLanguage] || ""}
               />
             ))}
           </div>
@@ -265,7 +401,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             >
               {question.options.map((option) => (
                 <MenuItem key={option.id} value={option.id}>
-                  {option.text[activeLanguage]}
+                  {option.text[activeLanguage] || ""}
                 </MenuItem>
               ))}
             </Select>
@@ -348,150 +484,73 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   };
 
   return (
-    <Grid container spacing={2}>
+    <Grid container spacing={2} sx={{ fontFamily: "inter" }}>
       <Formik
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
+        enableReinitialize
       >
-        {({ values, resetForm, setValues }) => (
+        {({ values, resetForm, setValues, errors, touched }) => (
           <>
             <Grid item xs={8}>
               <Paper elevation={3} sx={{ p: 4 }}>
                 <Form>
-                  {/* Survey Title */}
+                  {/* Language Navigation */}
+                  {supportedLanguages.length > 0 && (
+                    <LanguageTabs
+                      options={languageOptions}
+                      activeValue={activeLanguage}
+                      onChange={(value) => setActiveLanguage(value as Language)}
+                    />
+                  )}
+
+                  {/* Survey Title - with language support */}
                   <Box mb={3}>
                     <Typography variant="subtitle1" gutterBottom>
                       Survey Title
                     </Typography>
                     <TextFieldWrapper
-                      name="title"
+                      name={`survey_title.${activeLanguage}`}
                       fullWidth
-                      placeholder="Enter survey title"
+                      placeholder={`Enter survey title in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
                       size="small"
+                      error={
+                        Boolean(touched.survey_title) &&
+                        Boolean(errors.survey_title)
+                      }
+                      helperText={
+                        touched.survey_title &&
+                        typeof errors.survey_title === "string"
+                          ? errors.survey_title
+                          : ""
+                      }
                     />
                   </Box>
 
-                  {/* Description */}
+                  {/* Description - with language support */}
                   <Box mb={3}>
                     <Typography variant="subtitle1" gutterBottom>
                       Description
                     </Typography>
                     <TextFieldWrapper
-                      name="description"
+                      name={`description.${activeLanguage}`}
                       fullWidth
                       multiline
                       rows={2}
-                      placeholder="Enter survey description"
+                      placeholder={`Enter survey description in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
                       size="small"
+                      error={
+                        Boolean(touched.description) &&
+                        Boolean(errors.description)
+                      }
+                      helperText={
+                        touched.description &&
+                        typeof errors.description === "string"
+                          ? errors.description
+                          : ""
+                      }
                     />
-                  </Box>
-
-                  {/* Language Navigation Buttons */}
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      mb: 4,
-                    }}
-                  >
-                    <Box
-                      role="tablist"
-                      aria-label="language buttons"
-                      sx={{
-                        display: "flex",
-                        borderRadius: 1,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <Button
-                        role="tab"
-                        aria-selected={activeLanguage === Language.ENGLISH}
-                        value="ENGLISH"
-                        onClick={() => setActiveLanguage(Language.ENGLISH)}
-                        sx={{
-                          color: "black",
-                          textTransform: "none",
-                          borderRadius: "8px 0 0 8px",
-                          fontWeight: 600,
-                          px: 3,
-                          fontSize: "1rem",
-                          border: "1px solid",
-                          borderColor: "divider",
-                          bgcolor:
-                            activeLanguage === Language.ENGLISH
-                              ? "#6366f120"
-                              : "transparent",
-                          "&:hover": {
-                            bgcolor:
-                              activeLanguage === Language.ENGLISH
-                                ? "#6366f130"
-                                : "action.hover",
-                          },
-                        }}
-                      >
-                        English
-                      </Button>
-                      <Button
-                        role="tab"
-                        aria-selected={activeLanguage === Language.SINHALA}
-                        value="SINHALA"
-                        onClick={() => setActiveLanguage(Language.SINHALA)}
-                        sx={{
-                          textTransform: "none",
-                          fontSize: "1rem",
-                          fontWeight: 600,
-                          px: 3,
-                          color: "black",
-                          borderRadius: 0,
-                          border: "1px solid",
-                          borderColor: "divider",
-                          ml: "-1px",
-                          bgcolor:
-                            activeLanguage === Language.SINHALA
-                              ? "#6366f120"
-                              : "transparent",
-                          "&:hover": {
-                            bgcolor:
-                              activeLanguage === Language.SINHALA
-                                ? "#6366f130"
-                                : "action.hover",
-                          },
-                        }}
-                      >
-                        සිංහල
-                      </Button>
-                      <Button
-                        role="tab"
-                        aria-selected={activeLanguage === Language.TAMIL}
-                        value="TAMIL"
-                        onClick={() => setActiveLanguage(Language.TAMIL)}
-                        sx={{
-                          textTransform: "none",
-                          borderRadius: "0 8px 8px 0",
-                          fontWeight: 600,
-                          px: 3,
-                          color: "black",
-                          fontSize: "1rem",
-                          border: "1px solid",
-                          borderColor: "divider",
-                          ml: "-1px",
-                          bgcolor:
-                            activeLanguage === Language.TAMIL
-                              ? "#6366f120"
-                              : "transparent",
-                          "&:hover": {
-                            bgcolor:
-                              activeLanguage === Language.TAMIL
-                                ? "#6366f130"
-                                : "action.hover",
-                          },
-                        }}
-                      >
-                        தமிழ்
-                      </Button>
-                    </Box>
                   </Box>
 
                   {/* Questions Section */}
@@ -591,7 +650,8 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                             </Box>
                                             {/* Question text */}
                                             <Typography variant="h2">
-                                              {question.text[activeLanguage]}
+                                              {question.text[activeLanguage] ||
+                                                ""}
                                               {question.required && (
                                                 <Typography
                                                   component="span"

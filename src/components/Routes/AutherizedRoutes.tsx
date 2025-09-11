@@ -5,7 +5,7 @@ import MainLayout from "../MainLayout";
 import Loadable from "./RouteLoad/Loadable";
 
 import EmptyLayout from "../MinimalLayout/empty-layout";
-import CreateQuestionnaire from "../Questionnaire/CreateQuestionnaires";
+import CreateQuestionnaire from "../Questionnaire/First/CreateQuestionnaires";
 
 const TemplateMessage = Loadable(
   lazy(() => import("../Configurations/MessageConfigurations"))
@@ -31,7 +31,7 @@ const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
 const QuestionnaireBuilder = Loadable(
-  lazy(() => import("../Questionnaire/QuestionnaireBuilder"))
+  lazy(() => import("../Questionnaire/Second/QuestionnaireBuilder"))
 );
 function AuthorizedRoutes() {
   const protectedRoutes = [
