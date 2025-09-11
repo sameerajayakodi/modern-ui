@@ -143,19 +143,37 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
       setViewMode(newViewMode);
     }
   };
-  const generateBackgroundStyle = (background: any) => {
+  const generateBackgroundStyle = (background: any, bodyImage?: any) => {
     if (!background) return { backgroundColor: "#ffffff" };
 
-    if (background.gradient) {
-      return {
-        background: `linear-gradient(135deg, ${
-          background.bgColor1 || "#ffffff"
-        }, ${background.bgColor2 || "#f0f0f0"})`,
-      };
+    const baseStyle: any = {};
+
+    // Handle background image if provided
+    if (bodyImage?.enable && bodyImage?.src) {
+      baseStyle.backgroundImage = `url(${bodyImage.src})`;
+      baseStyle.backgroundSize = "cover";
+      baseStyle.backgroundPosition = "center";
+      baseStyle.backgroundRepeat = "no-repeat";
     }
-    return {
-      backgroundColor: background.bgColor1 || "#ffffff",
-    };
+
+    // Handle background color/gradient
+    if (background.gradient) {
+      baseStyle.background = `linear-gradient(135deg, ${
+        background.bgColor1 || "#ffffff"
+      }, ${background.bgColor2 || "#f0f0f0"})`;
+
+      // If there's both image and gradient, combine them
+      if (bodyImage?.enable && bodyImage?.src) {
+        baseStyle.background = `linear-gradient(135deg, ${
+          background.bgColor1 || "#ffffff"
+        }, ${background.bgColor2 || "#f0f0f0"}), url(${bodyImage.src})`;
+        baseStyle.backgroundBlendMode = "overlay";
+      }
+    } else {
+      baseStyle.backgroundColor = background.bgColor1 || "#ffffff";
+    }
+
+    return baseStyle;
   };
 
   const generateTextStyle = (wording: any) => {
@@ -499,10 +517,12 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
             <Box
               sx={{
                 ...generateBackgroundStyle(
-                  templateData.questionnaire?.design.background || {
-                    gradient: false,
-                    bgColor1: "#ffffff",
-                  }
+                  templateData.body?.design?.background ||
+                    templateData.questionnaire?.design.background || {
+                      gradient: false,
+                      bgColor1: "#ffffff",
+                    },
+                  templateData.body?.design?.image
                 ),
                 p: viewMode === "mobile" ? "10px 8px" : "20px 16px",
                 flex: 1, // Take remaining space in the fixed height container

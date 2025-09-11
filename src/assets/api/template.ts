@@ -96,6 +96,7 @@ export const templateJSON = {
         width: 200,
         height: 150,
         default: "",
+        enable: false,
       },
     },
     values: {
@@ -133,6 +134,7 @@ export const templateJSON = {
         width: 100,
         height: 50,
         default: "",
+        enable: false,
       },
       title: {
         font: "Arial",
@@ -193,6 +195,7 @@ export const templateJSON = {
         width: 80,
         height: 40,
         default: "",
+        enable: false,
       },
       company: {
         font: "Arial",
@@ -225,6 +228,7 @@ export const createDefaultTemplate = (): template => ({
         width: 200,
         height: 150,
         default: "",
+        enable: false,
       },
     },
     values: {
@@ -262,6 +266,7 @@ export const createDefaultTemplate = (): template => ({
         width: 80,
         height: 80,
         default: "",
+        enable: true,
       },
       title: {
         font: "Arial",
@@ -322,6 +327,7 @@ export const createDefaultTemplate = (): template => ({
         width: 80,
         height: 40,
         default: "",
+        enable: true,
       },
       company: {
         font: "Arial",

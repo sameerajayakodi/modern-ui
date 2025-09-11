@@ -245,7 +245,6 @@ const QuizTemplateEditor: React.FC = () => {
     []
   );
 
-  // Local color state for immediate visual feedback
   const [localColors, setLocalColors] = useState<{ [key: string]: string }>({});
 
   const handleColorChange = useCallback(
@@ -300,7 +299,7 @@ const QuizTemplateEditor: React.FC = () => {
     };
   }, []);
 
-  // Google's most used fonts - organized by category
+  // Google font
   const googleFonts = [
     "Arial",
     "Helvetica",
@@ -657,6 +656,29 @@ const QuizTemplateEditor: React.FC = () => {
     }));
   };
 
+  const updateImageEnable = (
+    section: string,
+    subsection: string,
+    field: string,
+    enable: boolean
+  ) => {
+    setTemplateData((prev) => ({
+      ...prev,
+      [section]: prev[section]
+        ? {
+            ...prev[section],
+            [subsection]: {
+              ...prev[section][subsection],
+              [field]: {
+                ...prev[section][subsection][field],
+                enable,
+              },
+            },
+          }
+        : undefined,
+    }));
+  };
+
   const renderImageControls = (
     section: string,
     subsection: string,
@@ -667,7 +689,11 @@ const QuizTemplateEditor: React.FC = () => {
     const isLogoEnabled = logoData?.enable !== false; // Default to true if not specified
 
     const handleLogoEnableChange = (enable: boolean) => {
-      updateLogoEnable(section, enable);
+      if (field === "logo") {
+        updateLogoEnable(section, enable);
+      } else {
+        updateImageEnable(section, subsection, field, enable);
+      }
     };
 
     const handleImageUpload = (imageData: {
@@ -678,6 +704,7 @@ const QuizTemplateEditor: React.FC = () => {
       updateNestedField(section, subsection, field, {
         ...logoData,
         ...imageData,
+        enable: true, // Automatically enable when image is uploaded
       });
     };
 
@@ -1229,6 +1256,14 @@ const QuizTemplateEditor: React.FC = () => {
                       "logo",
                       "Header Logo"
                     )}
+                </AccordionDetails>
+              </Accordion>
+              <Accordion>
+                <AccordionSummary expandIcon={<ExpandMore />}>
+                  <Typography>Body Image</Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  {renderImageControls("body", "design", "image", "Body Image")}
                 </AccordionDetails>
               </Accordion>
 
