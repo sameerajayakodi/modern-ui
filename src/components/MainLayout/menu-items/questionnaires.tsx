@@ -89,10 +89,10 @@ const questionnaires = {
   permissionIndex: [1, 3, 4],
   children: [
     {
-      id: "/questionnaires/create-new",
-      title: "Create New",
+      id: "/questionnaires/new-questionnaire",
+      title: "New Questionnaire",
       type: "item",
-      url: "/questionnaires/create-new",
+      url: "/questionnaires/new-questionnaire",
       icon: icons.new_questionnaire,
       permissionIndex: [1],
       breadcrumbs: false,

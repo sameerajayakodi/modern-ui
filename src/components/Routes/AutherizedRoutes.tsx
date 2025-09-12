@@ -4,9 +4,8 @@ import { Logout } from ".";
 import MainLayout from "../MainLayout";
 import Loadable from "./RouteLoad/Loadable";
 
-import { hasPermission } from "../../utils/utils";
 import EmptyLayout from "../MinimalLayout/empty-layout";
-import CreateQuestionnaire from "../Questionnaire/CreateQuestionnaires";
+import CreateQuestionnaire from "../Questionnaire/First/CreateQuestionnaires";
 
 const TemplateMessage = Loadable(
   lazy(() => import("../Configurations/MessageConfigurations"))
@@ -34,46 +33,53 @@ const QuizTemplate = Loadable(
   lazy(() => import("../Questionnaire/QuizTemplate/QuizTemplate"))
 );
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
-
-function AuthorizedRoutes(permission: string) {
+const QuestionnaireBuilder = Loadable(
+  lazy(() => import("../Questionnaire/Second/QuestionnaireBuilder"))
+);
+function AuthorizedRoutes() {
   const protectedRoutes = [
-    hasPermission(permission, [1]) && {
+    {
       path: "dashboard",
       element: <DashBoard />,
     },
-    hasPermission(permission, [1]) && {
+    {
       path: "reports/home",
       element: <ViewReports />,
     },
-    hasPermission(permission, [1]) && {
-      path: "questionnaires/create-new",
+    {
+      path: "questionnaires/new-questionnaire",
       element: <CreateQuestionnaire />,
     },
-    hasPermission(permission, [1]) && {
+    {
       path: "questionnaires/template",
       element: <QuizTemplate />,
     },
-    hasPermission(permission, [1]) && {
+    {
+      path: "questionnaires/new-questionnaire-second",
+      element: <QuestionnaireBuilder />,
+    },
+
+    {
       path: "location-tracker",
       element: <LocationTracker />,
     },
-    hasPermission(permission, [3]) && {
+    {
       path: "location-list",
       element: <LocationList />,
     },
-    hasPermission(permission, [3]) && {
+    {
       path: "message-history",
       element: <MessageHistory />,
     },
-    hasPermission(permission, [5, 6]) && {
+    {
       path: "users",
       element: <Users />,
     },
-    hasPermission(permission, [7, 8]) && {
+    {
       path: "roles",
       element: <Roles />,
     },
-    hasPermission(permission, [2]) && {
+    {
       path: "config/template-message",
       element: <TemplateMessage />,
     },
