@@ -18,6 +18,8 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
+  CircularProgress,
+  Alert,
 } from "@mui/material";
 import {
   ExpandMore,
@@ -41,6 +43,7 @@ import QuizTemplatePreview from "./QuizTemplatePreview";
 import ImageReplaceComponent from "../../../utils/ui-components/FormsUI/ImageReplace/ImageReplaceComponent";
 import { Formik, useFormikContext } from "formik";
 import UtilsColorPicker from "../../../utils/ui-components/FormsUI/ColorPicker";
+import { TemplateService } from "../../../assets/_services/template-service";
 
 // Styled components
 const StyledPaper = styled(Paper)(({ theme }) => ({
@@ -75,7 +78,6 @@ type FormikColorPickerProps = {
   onChange: (newColor: string) => void;
 };
 
-// Normalize color strings to hex (#rrggbb or #rrggbbaa)
 const normalizeColor = (input: string): string => {
   if (!input) return "#000000";
   // Already hex
@@ -202,6 +204,43 @@ const QuizTemplateEditor: React.FC = () => {
   const [templateData, setTemplateData] = useState<template>(
     createDefaultTemplate()
   );
+  const [templates, setTemplates] = useState<
+    (template & { name?: string; _id?: string })[]
+  >([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load templates from API on component mount
+  useEffect(() => {
+    loadTemplates();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loadTemplates = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const result = await TemplateService.getTemplates();
+
+      if (result.isSuccess && result.data) {
+        setTemplates(result.data);
+        // Set the first template as default if available
+        if (result.data.length > 0) {
+          setTemplateData(result.data[0]);
+        }
+        setError(null); // Clear any previous errors
+      } else {
+        setError(result.error || "Failed to load templates");
+        // Keep the current default template if API fails
+      }
+    } catch (err) {
+      setError("Failed to load templates");
+      console.error("Error loading templates:", err);
+      // Keep the current default template if API fails
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Debounce utility function
   const debounceRef = useRef<{ [key: string]: NodeJS.Timeout }>({});
@@ -1016,9 +1055,30 @@ const QuizTemplateEditor: React.FC = () => {
     );
   };
 
-  const handleSaveTemplate = () => {
-    console.log("Saving template:", templateData);
-    // Here you would typically save to backend or state management
+  const handleSaveTemplate = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const templateName = `Template_${Date.now()}`;
+
+      const result = await TemplateService.saveTemplate(
+        templateData,
+        templateName
+      );
+
+      if (result.isSuccess) {
+        // Show success message
+        setError(null);
+        // Optionally reload templates
+        await loadTemplates();
+      } else {
+        setError(`Save failed: ${result.error}`);
+      }
+    } catch (err: any) {
+      setError(`Save failed: ${err?.message || "Unknown error"}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResetTemplate = () => {
@@ -1026,11 +1086,25 @@ const QuizTemplateEditor: React.FC = () => {
     setTemplateData(createDefaultTemplate());
   };
 
+  const handleLoadTemplate = (template: template) => {
+    setTemplateData(template);
+  };
+
   return (
     <Box sx={{ maxWidth: "100%", margin: "auto", p: 3 }}>
       <Typography variant="h4" gutterBottom sx={{ mb: 1 }}>
         Quiz Template Editor
       </Typography>
+
+      {error && error.includes("Authentication") && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          <Typography variant="body2">
+            Template loading requires authentication. You can still use the
+            editor with the default template, but saving will require proper
+            authentication.
+          </Typography>
+        </Alert>
+      )}
 
       <Grid container spacing={3}>
         {/* Left Panel - Editor Controls */}
@@ -1283,15 +1357,81 @@ const QuizTemplateEditor: React.FC = () => {
               </Accordion>
             </TabPanel>
 
+            {/* Template Selection */}
+            <Box sx={{ mt: 3, mb: 2 }}>
+              <Typography variant="h6" gutterBottom>
+                Load Existing Template
+              </Typography>
+              {loading ? (
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <CircularProgress size={24} />
+                  <Typography variant="body2">Loading templates...</Typography>
+                </Box>
+              ) : error ? (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    {error}
+                  </Typography>
+                  <Box sx={{ display: "flex", gap: 1 }}>
+                    <Button
+                      size="small"
+                      onClick={loadTemplates}
+                      variant="outlined"
+                    >
+                      Retry
+                    </Button>
+                    <Button
+                      size="small"
+                      onClick={() => setError(null)}
+                      variant="text"
+                    >
+                      Continue with Default
+                    </Button>
+                  </Box>
+                </Alert>
+              ) : templates.length > 0 ? (
+                <FormControl fullWidth sx={{ mb: 2 }}>
+                  <InputLabel id="template-select-label">
+                    Select Template
+                  </InputLabel>
+                  <Select
+                    labelId="template-select-label"
+                    value=""
+                    label="Select Template"
+                    onChange={(e) => {
+                      const selectedIndex = parseInt(e.target.value as string);
+                      if (!isNaN(selectedIndex) && templates[selectedIndex]) {
+                        handleLoadTemplate(templates[selectedIndex]);
+                      }
+                    }}
+                  >
+                    {templates.map((template, index) => (
+                      <MenuItem key={template._id || index} value={index}>
+                        {template.name || `Template ${index + 1}`}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              ) : (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  <Typography variant="body2">
+                    No saved templates found. You can create and save a new
+                    template using the editor below.
+                  </Typography>
+                </Alert>
+              )}
+            </Box>
+
             {/* Action Buttons */}
             <Box sx={{ mt: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
               <Button
                 variant="contained"
                 color="primary"
-                startIcon={<Save />}
+                startIcon={loading ? <CircularProgress size={16} /> : <Save />}
                 onClick={handleSaveTemplate}
+                disabled={loading}
               >
-                Save Template
+                {loading ? "Saving..." : "Save Template"}
               </Button>
               <Button
                 variant="outlined"
@@ -1301,7 +1441,7 @@ const QuizTemplateEditor: React.FC = () => {
               >
                 Reset
               </Button>
-              <Button
+              {/* <Button
                 variant="outlined"
                 color="info"
                 onClick={() => {
@@ -1343,7 +1483,7 @@ const QuizTemplateEditor: React.FC = () => {
                     }
                   }}
                 />
-              </Button>
+              </Button> */}
             </Box>
           </StyledPaper>
         </Grid>

@@ -1,5 +1,9 @@
 import { openErrorDialog } from "../../utils/ui-components/pop-ups/ErrorDialog";
-import { getLogout, getState, setRedirectPath } from "../../redux/actions/actions";
+import {
+  getLogout,
+  getState,
+  setRedirectPath,
+} from "../../redux/actions/actions";
 import axios from "axios";
 
 let store;
@@ -12,14 +16,27 @@ const dev = import.meta.env.VITE_API_DEV;
 const prod = import.meta.env.VITE_API_PROD;
 
 const interceptor = axios.create({
-  baseURL: import.meta.env.MODE === "development" ? dev : prod
+  baseURL: import.meta.env.MODE === "development" ? dev : prod,
 });
 
 interceptor.interceptors.request.use(
   (req) => {
-    if (store?.getState()?.auth?.authData) {
-      const decryptedDefaultData = getState(store?.getState()?.auth?.authData);
-      req.headers["Authorization"] = `Bearer ${decryptedDefaultData.token}`;
+    const state = store?.getState();
+    if (state?.auth?.authData) {
+      try {
+        const decryptedDefaultData = getState(state.auth.authData);
+        const token =
+          decryptedDefaultData?.token ||
+          decryptedDefaultData?.tokens?.access_token ||
+          decryptedDefaultData?.access_token ||
+          decryptedDefaultData?.accessToken;
+
+        if (token) {
+          req.headers["Authorization"] = `Bearer ${token}`;
+        }
+      } catch (error) {
+        console.error("Error retrieving auth token from interceptor:", error);
+      }
     }
     return req;
   },
