@@ -803,3 +803,20 @@ export const getChannelList = (
     },
   };
 };
+
+// Template API functions
+export const getTemplates = () => {
+  return api.get("/templates");
+};
+
+export const saveTemplate = (templateData: any) => {
+  return api.post("/templates", templateData);
+};
+
+export const updateTemplate = (id: string, templateData: any) => {
+  return api.put(`/templates/${id}`, templateData);
+};
+
+export const deleteTemplate = (id: string) => {
+  return api.delete(`/templates/${id}`);
+};

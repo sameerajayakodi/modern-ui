@@ -29,6 +29,9 @@ const DashBoard = Loadable(
 );
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
+const QuizTemplate = Loadable(
+  lazy(() => import("../Questionnaire/QuizTemplate/QuizTemplate"))
+);
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
 const QuestionnaireBuilder = Loadable(
   lazy(() => import("../Questionnaire/Second/QuestionnaireBuilder"))
@@ -49,7 +52,7 @@ function AuthorizedRoutes() {
     },
     {
       path: "questionnaires/template",
-      element: <SurveyMain />,
+      element: <QuizTemplate />,
     },
     {
       path: "questionnaires/new-questionnaire-second",
