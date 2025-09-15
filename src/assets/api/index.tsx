@@ -1,10 +1,6 @@
 import { Dayjs } from "dayjs";
 import api from "./interceptor";
 
-export const createQuestionnaire = async (formData) => {
-  return await api.post("/questionnaires", formData); // Adjust the URL as needed
-};
-
 export const signIn = (formData: { username: string; password: string }) => {
   return api.post("/auth/login", formData);
 };
@@ -820,3 +816,24 @@ export const updateTemplate = (id: string, templateData: any) => {
 export const deleteTemplate = (id: string) => {
   return api.delete(`/templates/${id}`);
 };
+
+// Questionnaire API functions
+export const createQuestionnaire = (questionnaireData: any) => {
+  return api.post("/questionnaires", questionnaireData);
+};
+
+export const getQuestionnaireById = (id: string) => {
+  return api.get(`/questionnaires/${id}`);
+};
+
+export const updateQuestionnaireById = (id: string, questionnaireData: any) => {
+  return api.put(`/questionnaires/${id}`, questionnaireData);
+};
+
+export const deleteQuestionnaireById = (id: string) => {
+  return api.delete(`/questionnaires/${id}`);
+};
+
+export const startQuestionnaire = (formData: any) => {
+  return api.post(`/responses/start`, formData);
+}

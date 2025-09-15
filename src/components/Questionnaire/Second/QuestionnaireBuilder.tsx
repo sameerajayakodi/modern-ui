@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   Checkbox,
+  CircularProgress,
   FormControl,
   FormControlLabel,
   Grid,
@@ -19,18 +20,20 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Form, Formik } from "formik";
+import { Form, Formik, FormikHelpers } from "formik";
 import React, { useCallback, useEffect, useState } from "react";
 import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 
 import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
+// Adjust the import path to your snackbar utility file
+import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 import LanguageTabs from "../LanguageTabs";
 import AddNewQuestion from "./AddNewQuestion";
 
-// Question types
+// --- Enums and Interfaces (No Changes) ---
 enum QuestionType {
   TEXT = "text",
   SINGLE_CHOICE = "radio",
@@ -42,52 +45,42 @@ enum QuestionType {
   NUMBER = "number",
 }
 
-// Language enum and mapping
 enum Language {
   ENGLISH = "english",
   SINHALA = "sinhala",
   TAMIL = "tamil",
 }
 
-// Language code to enum mapping
 const LANGUAGE_CODE_TO_ENUM: Record<string, Language> = {
   en: Language.ENGLISH,
   si: Language.SINHALA,
   ta: Language.TAMIL,
 };
 
-// Language enum to code mapping
 const LANGUAGE_ENUM_TO_CODE: Record<Language, string> = {
   [Language.ENGLISH]: "en",
   [Language.SINHALA]: "si",
   [Language.TAMIL]: "ta",
 };
 
-// Language display names
 const LANGUAGE_DISPLAY_NAMES: Record<Language, string> = {
   [Language.ENGLISH]: "English",
   [Language.SINHALA]: "සිංහල",
   [Language.TAMIL]: "தமிழ்",
 };
 
-// Question option model
 interface QuestionOption {
   id: string;
-  text: {
-    [key in Language]?: string;
-  };
+  text: { [key in Language]?: string };
   code: string;
 }
 
-// Question model
 interface Question {
   id: string;
   questionIdentifier: string;
   type: QuestionType;
   required: boolean;
-  text: {
-    [key in Language]?: string;
-  };
+  text: { [key in Language]?: string };
   options: QuestionOption[];
   category?: string;
   minValue?: number;
@@ -96,37 +89,21 @@ interface Question {
   fileTypes?: string[];
 }
 
-// Form data model
 interface FormData {
-  survey_title: {
-    [key in Language]?: string;
-  };
-  description: {
-    [key in Language]?: string;
-  };
-  languages: {
-    [key in Language]: boolean;
-  };
+  survey_title: { [key in Language]?: string };
+  description: { [key in Language]?: string };
+  languages: { [key in Language]: boolean };
   questions: Question[];
 }
 
-// AddNewQuestion form data interface
 interface QuestionFormData {
   questionIdentifier?: string;
   questionType: string;
-  questionTitle: {
-    english: string;
-    sinhala: string;
-    tamil: string;
-  };
+  questionTitle: { english: string; sinhala: string; tamil: string };
   isRequired: boolean;
   language: string;
   answerOptions: {
-    text: {
-      english: string;
-      sinhala: string;
-      tamil: string;
-    };
+    text: { english: string; sinhala: string; tamil: string };
     code: string;
   }[];
   minValue?: number;
@@ -148,27 +125,22 @@ interface Props {
 }
 
 const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
+  const navigate = useNavigate();
   const location = useLocation();
   const processedFormData = location.state;
   const [receivedFormData, setReceivedFormData] =
     useState<ReceivedFormData | null>(null);
-
-  // Get supported languages from receivedFormData
   const [supportedLanguages, setSupportedLanguages] = useState<Language[]>([
     Language.ENGLISH,
   ]);
-
-  // Set active language (default to first supported language)
   const [activeLanguage, setActiveLanguage] = useState<Language>(
     Language.ENGLISH
   );
 
-  // Initialize form data based on receivedFormData
   useEffect(() => {
     if (processedFormData) {
       setReceivedFormData(processedFormData);
       console.log("Received form data:", processedFormData);
-      // Extract supported languages from receivedFormData
       if (
         processedFormData.supported_languages &&
         Array.isArray(processedFormData.supported_languages)
@@ -176,7 +148,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         const languages = processedFormData.supported_languages
           .map((code) => LANGUAGE_CODE_TO_ENUM[code])
           .filter(Boolean) as Language[];
-
         if (languages.length > 0) {
           setSupportedLanguages(languages);
           setActiveLanguage(languages[0]);
@@ -185,79 +156,60 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     }
   }, [processedFormData]);
 
-  // Generate language options for the LanguageTabs component
   const languageOptions = supportedLanguages.map((lang) => ({
     label: LANGUAGE_DISPLAY_NAMES[lang],
     value: lang,
   }));
 
-  // Initialize languages object for form data
-  const initialLanguagesState: { [key in Language]: boolean } = {
-    [Language.ENGLISH]: false,
-    [Language.SINHALA]: false,
-    [Language.TAMIL]: false,
+  // *** THIS IS THE FIX ***
+  // Helper to create an object with language keys initialized to an empty string.
+  const createInitialLanguageValues = (
+    languages: Language[]
+  ): Record<Language, string> => {
+    return languages.reduce((acc, lang) => {
+      acc[lang] = "";
+      return acc;
+    }, {} as Record<Language, string>);
   };
 
-  // Set supported languages to true
-  supportedLanguages.forEach((lang) => {
-    initialLanguagesState[lang] = true;
-  });
-
-  // Initial form values
+  // Dynamically create initial values based on the supported languages.
   const initialValues: FormData = {
-    survey_title: {},
-    description: {},
-    languages: initialLanguagesState,
+    survey_title: createInitialLanguageValues(supportedLanguages),
+    description: createInitialLanguageValues(supportedLanguages),
+    languages: supportedLanguages.reduce((acc, lang) => {
+      acc[lang] = true;
+      return acc;
+    }, {} as Record<Language, boolean>),
     questions: [],
   };
 
-  // Validation schema
   const validationSchema = Yup.object().shape({
-    survey_title: Yup.object().test(
-      "requiredLanguages",
-      "Survey title is required for all supported languages",
-      function (value) {
-        const { languages } = this.parent;
-        for (const lang in languages) {
-          if (languages[lang] && !value?.[lang as Language]) {
-            return false;
-          }
-        }
-        return true;
-      }
+    survey_title: Yup.object().shape(
+      supportedLanguages.reduce((schema, lang) => {
+        schema[lang] = Yup.string().required(
+          `${LANGUAGE_DISPLAY_NAMES[lang]} title is required`
+        );
+        return schema;
+      }, {} as Record<Language, Yup.StringSchema>)
     ),
-    description: Yup.object().test(
-      "requiredLanguages",
-      "Description is required for all supported languages",
-      function (value) {
-        const { languages } = this.parent;
-        for (const lang in languages) {
-          if (languages[lang] && !value?.[lang as Language]) {
-            return false;
-          }
-        }
-        return true;
-      }
+    description: Yup.object().shape(
+      supportedLanguages.reduce((schema, lang) => {
+        schema[lang] = Yup.string().required(
+          `${LANGUAGE_DISPLAY_NAMES[lang]} description is required`
+        );
+        return schema;
+      }, {} as Record<Language, Yup.StringSchema>)
     ),
   });
 
-  // Handle question reordering via drag and drop
   const handleDragEnd = (result: any, values: FormData, setValues: any) => {
-    if (!result.destination) {
-      return;
-    }
-
+    if (!result.destination) return;
     const items = Array.from(values.questions);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
-
-    setValues({
-      ...values,
-      questions: items,
-    });
+    setValues({ ...values, questions: items });
   };
 
-  // Handle removing a question
   const removeQuestion = (
     questionId: string,
     values: FormData,
@@ -269,137 +221,113 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     });
   };
 
-  const handleSubmit = async (values: FormData) => {
+  const handleSubmit = async (
+    values: FormData,
+    { setSubmitting, validateForm, setTouched }: FormikHelpers<FormData>
+  ) => {
+    const errors = await validateForm(values);
+    if (Object.keys(errors).length > 0) {
+      setTouched({
+        survey_title: supportedLanguages.reduce(
+          (acc, lang) => ({ ...acc, [lang]: true }),
+          {}
+        ),
+        description: supportedLanguages.reduce(
+          (acc, lang) => ({ ...acc, [lang]: true }),
+          {}
+        ),
+      });
+      const firstErrorLang = supportedLanguages.find(
+        (lang) => errors.survey_title?.[lang] || errors.description?.[lang]
+      );
+      if (firstErrorLang) {
+        setActiveLanguage(firstErrorLang);
+      }
+      openSnackBar("Please fill in all required fields.", "warning", 4000);
+      setSubmitting(false);
+      return;
+    }
+
     if (onSubmit) onSubmit(values);
 
+    if (!receivedFormData) {
+      openSnackBar("Missing initial data. Please start over.", "error", 6000);
+      setSubmitting(false);
+      return;
+    }
+
+    const payload = transformFormDataToApiFormat(values, receivedFormData);
+
     try {
-      // Transform the form data to the required API format
-      const payload = transformFormDataToApiFormat(
-        values,
-        receivedFormData as ReceivedFormData
-      );
-
-      // Ensure distribution_medium is always an array
-      if (typeof payload.distribution_medium === "string") {
-        payload.distribution_medium = [payload.distribution_medium];
-      }
-
-      // Log the payload for debugging
-      console.log("Submitting questionnaire payload:", payload);
-
-      // Call the API to create the questionnaire
       const response = await createQuestionnaire(payload);
-
-      // Check if the request was successful
       if (response.isSuccess) {
-        console.log("Questionnaire created successfully:", response.data);
-
-        // You can add success handling here (show notification, redirect, etc.)
-        // For example, if you have a notification system:
-        // toast.success("Questionnaire created successfully");
-
-        return response.data;
+        openSnackBar("Questionnaire created successfully!", "success", 4000);
+        navigate("/questionnaires/new-questionnaire");
       } else {
-        // Handle error case
-        const errorMessage = response.error || "Failed to create questionnaire";
-        console.error(errorMessage);
-
-        // You can add error handling here
-        // toast.error(errorMessage);
-
-        throw new Error(errorMessage);
+        openSnackBar(
+          response.error || "Failed to create questionnaire.",
+          "error",
+          6000
+        );
       }
     } catch (error) {
-      // Handle error
-      console.error("Error creating questionnaire:", error);
-      throw error;
+      openSnackBar(
+        "An unexpected error occurred. Please try again.",
+        "error",
+        6000
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Add a new question from AddNewQuestion component
   const handleAddQuestion = useCallback(
     (
       newQuestionData: QuestionFormData,
       setValues: (values: FormData) => void,
       values: FormData
     ) => {
-      // Generate unique ID for the question
       const newQuestionId = `q${Date.now()}`;
-
-      // Convert QuestionFormData text fields to match our Question model
       const questionText: { [key in Language]?: string } = {};
-      const optionsText: Array<{
-        id: string;
-        text: { [key in Language]?: string };
-        code: string;
-      }> = [];
-
-      // Map text fields to appropriate language keys
       supportedLanguages.forEach((lang) => {
-        if (
-          lang === Language.ENGLISH &&
-          newQuestionData.questionTitle.english
-        ) {
-          questionText[lang] = newQuestionData.questionTitle.english;
-        } else if (
-          lang === Language.SINHALA &&
-          newQuestionData.questionTitle.sinhala
-        ) {
-          questionText[lang] = newQuestionData.questionTitle.sinhala;
-        } else if (
-          lang === Language.TAMIL &&
-          newQuestionData.questionTitle.tamil
-        ) {
-          questionText[lang] = newQuestionData.questionTitle.tamil;
+        const langKey = lang as keyof typeof newQuestionData.questionTitle;
+        if (newQuestionData.questionTitle[langKey]) {
+          questionText[lang] = newQuestionData.questionTitle[langKey];
         }
       });
-
-      // Map option text fields to appropriate language keys
-      newQuestionData.answerOptions.forEach((opt, index) => {
+      const options = newQuestionData.answerOptions.map((opt, index) => {
         const optionText: { [key in Language]?: string } = {};
-
         supportedLanguages.forEach((lang) => {
-          if (lang === Language.ENGLISH && opt.text.english) {
-            optionText[lang] = opt.text.english;
-          } else if (lang === Language.SINHALA && opt.text.sinhala) {
-            optionText[lang] = opt.text.sinhala;
-          } else if (lang === Language.TAMIL && opt.text.tamil) {
-            optionText[lang] = opt.text.tamil;
+          const langKey = lang as keyof typeof opt.text;
+          if (opt.text[langKey]) {
+            optionText[lang] = opt.text[langKey];
           }
         });
-
-        optionsText.push({
+        return {
           id: `opt${index + 1}_${newQuestionId}`,
           text: optionText,
           code: opt.code,
-        });
+        };
       });
-
-      // Map the question form data to the Question interface
       const newQuestion: Question = {
         id: newQuestionId,
         questionIdentifier: newQuestionData.questionIdentifier || newQuestionId,
         type: newQuestionData.questionType as QuestionType,
         required: newQuestionData.isRequired,
         text: questionText,
-        options: optionsText,
+        options,
         minValue: newQuestionData.minValue,
         maxValue: newQuestionData.maxValue,
         allowMultiple: newQuestionData.allowMultiple,
         fileTypes: newQuestionData.fileTypes,
-        category: "New Question", // Default category - you can modify this as needed
+        category: "New Question",
       };
-
-      // Update the form values with the new question
-      setValues({
-        ...values,
-        questions: [...values.questions, newQuestion],
-      });
+      setValues({ ...values, questions: [...values.questions, newQuestion] });
     },
     [supportedLanguages]
   );
 
-  // Render question based on type (this is for the preview)
+  // --- The rest of the component is unchanged ---
   const renderQuestionByType = (
     question: Question,
     activeLanguage: Language
@@ -524,21 +452,15 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     }
   };
 
-  /**
-   * Transforms the internal form data to the API expected format
-   */
   const transformFormDataToApiFormat = (
     formData: FormData,
     receivedFormData: ReceivedFormData
   ): any => {
-    // Map language enum to code
     const languageCodes = Object.keys(formData.languages)
       .filter((lang) => formData.languages[lang as Language])
       .map((lang) => LANGUAGE_ENUM_TO_CODE[lang as Language]);
 
-    // Transform questions
     const transformedQuestions = formData.questions.map((question, index) => {
-      // Transform question text to language code format
       const questionText: Record<string, string> = {};
       Object.entries(question.text).forEach(([lang, text]) => {
         const langCode = LANGUAGE_ENUM_TO_CODE[lang as Language];
@@ -547,7 +469,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         }
       });
 
-      // Transform question options
       const options = question.options.map((option, optIndex) => {
         const optionText: Record<string, string> = {};
         Object.entries(option.text).forEach(([lang, text]) => {
@@ -564,7 +485,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         };
       });
 
-      // Map question type to API format
       const questionType = mapQuestionTypeToApi(question.type);
 
       return {
@@ -577,7 +497,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       };
     });
 
-    // Create final data structure
     const transformedData = {
       questionnaire_name:
         receivedFormData?.questionnaire_name || "New Questionnaire",
@@ -592,9 +511,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     return transformedData;
   };
 
-  /**
-   * Maps language object from enum keys to ISO code keys
-   */
   const mapLanguageObjectToCodeFormat = (obj: {
     [key in Language]?: string;
   }): Record<string, string> => {
@@ -608,9 +524,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     return result;
   };
 
-  /**
-   * Maps internal question types to API question types
-   */
   const mapQuestionTypeToApi = (type: QuestionType): string => {
     const typeMap: Record<QuestionType, string> = {
       [QuestionType.TEXT]: "TEXT_FIELD",
@@ -634,12 +547,17 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ values, resetForm, setValues, errors, touched, setFieldValue }) => {
-          // Custom handler for language change
-          const handleLanguageChange = (newLanguage: Language) => {
-            // First, save the current input values
-            setActiveLanguage(newLanguage);
-          };
+        {({
+          values,
+          resetForm,
+          setValues,
+          errors,
+          touched,
+          isSubmitting,
+          isValid,
+          dirty,
+        }) => {
+          const isCreateDisabled = !isValid || !dirty || isSubmitting;
 
           return (
             <>
@@ -652,60 +570,66 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                         options={languageOptions}
                         activeValue={activeLanguage}
                         onChange={(value) =>
-                          handleLanguageChange(value as Language)
+                          setActiveLanguage(value as Language)
                         }
                       />
                     )}
 
-                    {/* Survey Title - with language support */}
-                    <Box mb={3}>
-                      <Typography variant="subtitle1" gutterBottom>
-                        Survey Title
-                      </Typography>
-                      <TextFieldWrapper
-                        name={`survey_title.${activeLanguage}`}
-                        fullWidth
-                        placeholder={`Enter survey title in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
-                        size="small"
-                        error={
-                          Boolean(touched.survey_title) &&
-                          Boolean(errors.survey_title)
-                        }
-                        helperText={
-                          touched.survey_title &&
-                          typeof errors.survey_title === "string"
-                            ? errors.survey_title
-                            : ""
-                        }
-                      />
-                    </Box>
+                    {/* Render individual text fields with validation */}
+                    {supportedLanguages.map((lang) => (
+                      <Box
+                        key={lang}
+                        style={{
+                          display: activeLanguage === lang ? "block" : "none",
+                        }}
+                      >
+                        {/* Survey Title */}
+                        <Box mb={3}>
+                          <Typography variant="subtitle1" gutterBottom>
+                            Survey Title
+                          </Typography>
+                          <TextFieldWrapper
+                            name={`survey_title.${lang}`}
+                            fullWidth
+                            placeholder={`Enter survey title in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                            size="small"
+                            error={
+                              touched.survey_title?.[lang] &&
+                              Boolean(errors.survey_title?.[lang])
+                            }
+                            helperText={
+                              touched.survey_title?.[lang] &&
+                              errors.survey_title?.[lang]
+                            }
+                          />
+                        </Box>
 
-                    {/* Description - with language support */}
-                    <Box mb={3}>
-                      <Typography variant="subtitle1" gutterBottom>
-                        Description
-                      </Typography>
-                      <TextFieldWrapper
-                        name={`description.${activeLanguage}`}
-                        fullWidth
-                        multiline
-                        rows={2}
-                        placeholder={`Enter survey description in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
-                        size="small"
-                        error={
-                          Boolean(touched.description) &&
-                          Boolean(errors.description)
-                        }
-                        helperText={
-                          touched.description &&
-                          typeof errors.description === "string"
-                            ? errors.description
-                            : ""
-                        }
-                      />
-                    </Box>
+                        {/* Description */}
+                        <Box mb={3}>
+                          <Typography variant="subtitle1" gutterBottom>
+                            Description
+                          </Typography>
+                          <TextFieldWrapper
+                            name={`description.${lang}`}
+                            fullWidth
+                            multiline
+                            rows={2}
+                            placeholder={`Enter survey description in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                            size="small"
+                            error={
+                              touched.description?.[lang] &&
+                              Boolean(errors.description?.[lang])
+                            }
+                            helperText={
+                              touched.description?.[lang] &&
+                              errors.description?.[lang]
+                            }
+                          />
+                        </Box>
+                      </Box>
+                    ))}
 
-                    {/* Questions Section */}
+                    {/* Questions Section (No changes here) */}
                     <Box mb={4}>
                       {values.questions.length === 0 ? (
                         <Paper
@@ -750,7 +674,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                         {...provided.draggableProps}
                                         mb={2}
                                       >
-                                        {/* Simplified question view */}
                                         <Paper
                                           elevation={1}
                                           sx={{
@@ -760,7 +683,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                             backgroundColor: "#f5f8ff",
                                           }}
                                         >
-                                          {/* Question header with drag handle and number */}
                                           <Box
                                             display="flex"
                                             justifyContent="space-between"
@@ -783,7 +705,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                               >
                                                 <MenuIcon />
                                               </Box>
-
                                               <Box
                                                 sx={{
                                                   backgroundColor: "#6366f1",
@@ -800,7 +721,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                               >
                                                 {index + 1}
                                               </Box>
-                                              {/* Question text */}
                                               <Typography variant="h2">
                                                 {question.text[
                                                   activeLanguage
@@ -816,8 +736,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                                 )}
                                               </Typography>
                                             </Box>
-
-                                            {/* Delete button */}
                                             <IconButton
                                               color="error"
                                               onClick={() =>
@@ -838,8 +756,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                               <DeleteOutlineIcon />
                                             </IconButton>
                                           </Box>
-
-                                          {/* Question preview */}
                                           <Box sx={{ mt: 2 }}>
                                             {renderQuestionByType(
                                               question,
@@ -871,6 +787,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                         variant="outlined"
                         startIcon={<RefreshIcon />}
                         onClick={() => resetForm()}
+                        disabled={isSubmitting}
                         sx={{
                           borderRadius: "5px",
                           color: "#383737ff",
@@ -884,23 +801,31 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                         Reset Form
                       </Button>
                       <Button
-                        startIcon={<CheckCircleOutlineIcon />}
+                        startIcon={
+                          isSubmitting ? (
+                            <CircularProgress size={20} color="inherit" />
+                          ) : (
+                            <CheckCircleOutlineIcon />
+                          )
+                        }
                         variant="contained"
                         type="submit"
+                        disabled={isCreateDisabled}
                         sx={{
                           backgroundColor: "#10b981",
                           "&:hover": { backgroundColor: "#059669" },
                           borderRadius: "5px",
+                          minWidth: "210px", // Prevents layout shift
                         }}
                       >
-                        Create Questionnaire
+                        {isSubmitting ? "Creating..." : "Create Questionnaire"}
                       </Button>
                     </Box>
                   </Form>
                 </Paper>
               </Grid>
 
-              {/* Add the AddNewQuestion component with access to the same Formik context */}
+              {/* Add the AddNewQuestion component */}
               <Grid item xs={4}>
                 <AddNewQuestion
                   onQuestionAdded={(newQuestion) => {
