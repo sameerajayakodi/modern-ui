@@ -1,5 +1,9 @@
-import api from "./interceptor";
 import { Dayjs } from "dayjs";
+import api from "./interceptor";
+
+export const createQuestionnaire = async (formData) => {
+  return await api.post("/questionnaires", formData); // Adjust the URL as needed
+};
 
 export const signIn = (formData: { username: string; password: string }) => {
   return api.post("/auth/login", formData);
@@ -158,7 +162,11 @@ export const hideLocation = (id: number) => {
   return api.patch(`/locations/hide/${id}`);
 };
 
-export const addNewRole = (formData: { role: string; roleDescription: string; permissions: string }) => {
+export const addNewRole = (formData: {
+  role: string;
+  roleDescription: string;
+  permissions: string;
+}) => {
   return api.post("/roles", formData);
 };
 
@@ -166,7 +174,11 @@ export const getRoles = () => {
   return api.get("/roles/list");
 };
 
-export const getRolesPaginated = (formData: { page?: number; limit?: number; search?: string }) => {
+export const getRolesPaginated = (formData: {
+  page?: number;
+  limit?: number;
+  search?: string;
+}) => {
   const params: any = {
     page: formData.page,
     limit: formData.limit,
@@ -196,7 +208,12 @@ export const addNewUser = (formData: {
   return api.post("login/admin/create", formData);
 };
 
-export const getAllUsers = (formData: { page?: number; limit?: number; role_names?: any[]; search?: string }) => {
+export const getAllUsers = (formData: {
+  page?: number;
+  limit?: number;
+  role_names?: any[];
+  search?: string;
+}) => {
   const params: any = {};
   if (formData.page) {
     params.page = Number(formData.page);
@@ -265,10 +282,17 @@ export const exportLocationData = (formData: {
     params.tracking_status = formData.tracking_status.join(",");
   }
 
-  return api.get("/locations/export-locations", { params, responseType: "blob" });
+  return api.get("/locations/export-locations", {
+    params,
+    responseType: "blob",
+  });
 };
 
-export const exportMessageList = (formData: { start_date?: Dayjs; end_date?: Dayjs; mobile?: string }) => {
+export const exportMessageList = (formData: {
+  start_date?: Dayjs;
+  end_date?: Dayjs;
+  mobile?: string;
+}) => {
   const params: any = {};
 
   if (formData.start_date) {
@@ -281,10 +305,16 @@ export const exportMessageList = (formData: { start_date?: Dayjs; end_date?: Day
     params.mobile = formData.mobile;
   }
 
-  return api.get("/locations/export-messages", { params, responseType: "blob" });
+  return api.get("/locations/export-messages", {
+    params,
+    responseType: "blob",
+  });
 };
 
-export const replaceMyPassword = (input: { oldPassword: string; newPassword: string }) => {
+export const replaceMyPassword = (input: {
+  oldPassword: string;
+  newPassword: string;
+}) => {
   return api.put("/login/admin/update-own-password", {
     new_password: input.newPassword,
     current_password: input.oldPassword,
@@ -315,7 +345,10 @@ export const resendPasswordResetOtp = () => {
 
 // ===========================================================
 
-export const getComapnyList = (search: { searchText: string }, paginationModel: { page: number; pageSize: number }) => {
+export const getComapnyList = (
+  search: { searchText: string },
+  paginationModel: { page: number; pageSize: number }
+) => {
   console.log(search, paginationModel);
   return {
     status: "success",
@@ -491,7 +524,10 @@ export const replaceParent = (input: {
   return api.put("/parent/:id", input);
 };
 
-export const getApiUserList = (search: { searchText: string }, paginationModel: { page: number; pageSize: number }) => {
+export const getApiUserList = (
+  search: { searchText: string },
+  paginationModel: { page: number; pageSize: number }
+) => {
   console.log(search, paginationModel);
   return {
     status: "success",
@@ -566,7 +602,10 @@ export const replaceApiUser = (input: {
   return api.put("/apiuser/:id", input);
 };
 
-export const getProfileList = (search: { searchText: string }, paginationModel: { page: number; pageSize: number }) => {
+export const getProfileList = (
+  search: { searchText: string },
+  paginationModel: { page: number; pageSize: number }
+) => {
   console.log(search, paginationModel);
   return {
     status: "success",
@@ -699,7 +738,11 @@ export const replaceBlackoutTime = (input: {
   return api.put("/profile/:id", input);
 };
 
-export const ResetUserPassword = (input: { id?: number; old_password?: string; new_password: string }) => {
+export const ResetUserPassword = (input: {
+  id?: number;
+  old_password?: string;
+  new_password: string;
+}) => {
   return api.put("/reset-password", input);
 };
 

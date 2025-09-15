@@ -24,6 +24,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
 import { useLocation } from "react-router-dom";
 import * as Yup from "yup";
+
+import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 import LanguageTabs from "../LanguageTabs";
 import AddNewQuestion from "./AddNewQuestion";
@@ -267,45 +269,51 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     });
   };
 
-  // Handle form submission
   const handleSubmit = async (values: FormData) => {
-    if (onSubmit) {
-      onSubmit(values);
-    }
+    if (onSubmit) onSubmit(values);
 
-    // Transform the form data to API format
-    const apiFormattedData = transformFormDataToApiFormat(
-      values,
-      receivedFormData || {
-        questionnaire_name: "",
-        supported_languages: [],
-        distribution_medium: [],
-        template: "",
-      }
-    );
     try {
-      const response = await fetch(
-        "http://localhost:3000/api/v1/questionnaires",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(apiFormattedData), // 👈 send data here
-        }
+      // Transform the form data to the required API format
+      const payload = transformFormDataToApiFormat(
+        values,
+        receivedFormData as ReceivedFormData
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to submit form");
+      // Ensure distribution_medium is always an array
+      if (typeof payload.distribution_medium === "string") {
+        payload.distribution_medium = [payload.distribution_medium];
       }
 
-      const result = await response.json();
-      console.log("API response:", result);
+      // Log the payload for debugging
+      console.log("Submitting questionnaire payload:", payload);
+
+      // Call the API to create the questionnaire
+      const response = await createQuestionnaire(payload);
+
+      // Check if the request was successful
+      if (response.isSuccess) {
+        console.log("Questionnaire created successfully:", response.data);
+
+        // You can add success handling here (show notification, redirect, etc.)
+        // For example, if you have a notification system:
+        // toast.success("Questionnaire created successfully");
+
+        return response.data;
+      } else {
+        // Handle error case
+        const errorMessage = response.error || "Failed to create questionnaire";
+        console.error(errorMessage);
+
+        // You can add error handling here
+        // toast.error(errorMessage);
+
+        throw new Error(errorMessage);
+      }
     } catch (error) {
-      console.error("Error submitting form:", error);
+      // Handle error
+      console.error("Error creating questionnaire:", error);
+      throw error;
     }
-    // Log the transformed data
-    console.log("Form submitted in API format:", apiFormattedData);
   };
 
   // Add a new question from AddNewQuestion component

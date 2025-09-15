@@ -8,6 +8,8 @@ export const UploadService = {
   getFile,
 };
 
+
+
 async function uploadFile(
   image: File,
   userId: number,
