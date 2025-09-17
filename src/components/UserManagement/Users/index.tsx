@@ -22,7 +22,7 @@ import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 import MultipleSelectCheckmarksWrapper from "../../../utils/ui-components/FormsUI/MultipleSelectCheckmarks";
 import Loader from "../../../utils/ui-components/Loader";
 
-import { deleteUser, getAllUsers, getRoles, getUserById } from "../../../assets/api";
+import { deleteUser, getAllUsers, getRoles, getUserById, getUsers } from "../../../assets/api";
 import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
 import { usePermissionContext } from "../../../App";
 import {
@@ -89,28 +89,29 @@ function Users() {
 
   const [filterParams, setFilterParams] = useState({
     search: "",
-    role_names: [],
+    roles: "",
   });
+
+  const fetchRoles = async () => {
+    setIsLoadingRoles(true);
+    try {
+      const response = await getRoles({});
+      const list = response.data.data.roles || [];
+      const ROLES = list.map((role: any) => ({
+        value: role._id,
+        label: role.role_name,
+      }));
+      setRoles(ROLES);
+    } catch (error) {
+      console.error("Error fetching roles: ", error);
+      openSnackBar("Something went wrong. Please refresh page", "error", 3000);
+    } finally {
+      setIsLoadingRoles(false);
+    }
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0); // Scroll to top when component mounts
-    const fetchRoles = async () => {
-      setIsLoadingRoles(true);
-      try {
-        const response = await getRoles();
-        const list = response.data.data.roles || [];
-        const ROLES = list.map((role: any) => ({
-          value: role.id,
-          label: role.role,
-        }));
-        setRoles(ROLES);
-      } catch (error) {
-        console.error("Error fetching roles: ", error);
-        openSnackBar("Something went wrong. Please refresh page", "error", 3000);
-      } finally {
-        setIsLoadingRoles(false);
-      }
-    };
     if (hasReadAccessRoles) {
       fetchRoles();
     }
@@ -124,10 +125,10 @@ function Users() {
     };
     setIsLoading(true);
     try {
-      const response = await getAllUsers(formData);
-      const list = response.data.data.accounts;
+      const response = await getUsers(formData);
+      const list = response.data.data.users;
       const pagination = response.data.data.pagination;
-      setCount(pagination.total_items);
+      setCount(pagination.total_count);
       setListUsers(list);
     } catch (error) {
       console.error("Error fetching users ", error);
@@ -181,17 +182,17 @@ function Users() {
 
   const columns = useMemo(
     () => [
-      { field: "id", headerName: "User ID", flex: 1 },
+      // { field: "id", headerName: "User ID", flex: 1 },
       {
         field: "name",
         headerName: "Name",
         flex: 1,
         renderCell: (params) => {
-          return `${params.row.fname} ${params.row.lname}`;
+          return `${params.row.first_name} ${params.row.last_name}`;
         },
       },
       { field: "username", headerName: "Username", flex: 1 },
-      { field: "role_name", headerName: "Role", flex: 1 },
+      { field: "role", headerName: "Role", flex: 1, renderCell: (params) => params.row.role.role_name },
       ...(hasWriteAccess
         ? [
             {
@@ -255,38 +256,21 @@ function Users() {
     [open, roles]
   );
 
-  const handleEditButtonClick = async (username: string, user: any) => {
-    const response = await updateSelectedUser(user);
-    if (response) {
-      handleSetOpen(`Update User ${username}`, response);
-    }
-  };
-
-  const updateSelectedUser = async (data: any) => {
-    try {
-      // const response = await getUserById(id);
-      // console.log(response.data.data);
-      // const data = response.data.data;
-      // const [fname, lname] = data.name.split(" ");
-      const fname = data.fname;
-      const lname = data.lname;
-      const user: UserInterface = {
-        id: data.id,
-        fname: fname || "",
-        lname: lname || "",
-        userName: data.username || "",
-        email: data.email || "",
-        mobile: data.mobile || "",
-        address: data.address || "",
-        password: "",
-        confirmPassword: "",
-        role: roles.find((role) => role.value === data.role_id)?.value || "",
-      };
-      setInitialState(user);
-      return user;
-    } catch (error) {
-      openSnackBar("Failed to fetch user details", "error", 3000);
-    }
+  const handleEditButtonClick = async (username: string, data: any) => {
+    const user: UserInterface = {
+      id: data._id,
+      fname: data.first_name || "",
+      lname: data.last_name || "",
+      userName: data.username || "",
+      email: data.email || "",
+      mobile: data.mobile || "",
+      address: data.address || "",
+      password: "",
+      confirmPassword: "",
+      role: roles.find((role) => role.value === data.role._id)?.value || "",
+    };
+    setInitialState(user);
+    handleSetOpen(`Update User ${username}`, user);
   };
 
   const handleSetOpen = (title: string, state: UserInterface) => {
@@ -337,7 +321,7 @@ function Users() {
               onSubmit={(values: any) => {
                 setFilterParams({
                   search: values.search,
-                  role_names: values.roles.map((item) => item.value),
+                  roles: values.roles.map((item) => item.value).join(","),
                 });
                 // setFilterParams({
                 //   search: values.search,
@@ -418,6 +402,7 @@ function Users() {
             columns={columns}
             rows={listUsers}
             rowCount={count}
+            getRowId={(row) => row._id}
             style={{ overflow: "auto" }}
             loading={isloading && isloadingRoles}
             slots={{
@@ -426,7 +411,7 @@ function Users() {
             }}
             pagination
             paginationMode="server"
-            pageSizeOptions={[10, 25, 50]}
+            pageSizeOptions={[2, 10, 25, 50]}
             paginationModel={paginationModel}
             onPaginationModelChange={setPaginationModel}
           />

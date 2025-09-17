@@ -5,6 +5,74 @@ export const signIn = (formData: { username: string; password: string }) => {
   return api.post("/auth/login", formData);
 };
 
+export const getRoles = (formData: { page?: number; limit?: number }) => {
+  const params: any = {};
+  if (formData.page) {
+    params.page = Number(formData.page);
+  }
+  if (formData.limit) {
+    params.limit = Number(formData.limit);
+  }
+  return api.get("/roles", { params });
+};
+
+export const createRole = (formData: { role_name: string; feature_grant: string; description: string }) => {
+  return api.post("/roles", formData);
+};
+
+export const updateRole = (formData: {
+  role_id: number;
+  role_name: string;
+  feature_grant: string;
+  description: string;
+}) => {
+  return api.patch(`/roles/${formData.role_id}`, formData);
+};
+
+export const getUsers = (formData: { page?: number; limit?: number; roles?: string; search?: string }) => {
+  const params: any = {};
+  if (formData.page) {
+    params.page = Number(formData.page);
+  }
+  if (formData.limit) {
+    params.limit = Number(formData.limit);
+  }
+  if (formData.roles) {
+    params.roles = formData.roles;
+  }
+  if (formData.search) {
+    params.search = formData.search;
+  }
+  return api.get("/users", { params });
+};
+
+export const createUser = (formData: {
+  username: string;
+  password: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  mobile: string;
+  role: string;
+}) => {
+  return api.post("/users/signup", formData);
+};
+
+export const updateUser = (
+  formData: {
+    username?: string;
+    password?: string;
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    mobile?: string;
+    role?: string;
+  },
+  id: number
+) => {
+  return api.patch(`/users/${id}`, formData);
+};
+
 //////////////////////////////////////////////////////////////////////////////////
 
 export const getTempateMessage = () => {
@@ -162,9 +230,9 @@ export const addNewRole = (formData: { role: string; roleDescription: string; pe
   return api.post("/roles", formData);
 };
 
-export const getRoles = () => {
-  return api.get("/roles/list");
-};
+// export const getRoles = () => {
+//   return api.get("/roles/list");
+// };
 
 export const getRolesPaginated = (formData: { page?: number; limit?: number; search?: string }) => {
   const params: any = {
@@ -175,14 +243,14 @@ export const getRolesPaginated = (formData: { page?: number; limit?: number; sea
   return api.get(`/roles`, { params });
 };
 
-export const updateRole = (formData: {
-  role?: string;
-  role_id: number;
-  roleDescription?: string;
-  permissions: string;
-}) => {
-  return api.put(`/roles/${formData.role_id}`, formData);
-};
+// export const updateRole = (formData: {
+//   role?: string;
+//   role_id: number;
+//   roleDescription?: string;
+//   permissions: string;
+// }) => {
+//   return api.put(`/roles/${formData.role_id}`, formData);
+// };
 
 export const addNewUser = (formData: {
   fname: string;
@@ -217,18 +285,18 @@ export const getUserById = (admin_id: number) => {
   return api.get(`/login/users/${admin_id}`);
 };
 
-export const updateUser = (
-  formData: {
-    fname: string;
-    lname: string;
-    username: string;
-    mobile: string;
-    account_role: number;
-  },
-  admin_id: number
-) => {
-  return api.put(`/login/admin/update/${admin_id}`, formData);
-};
+// export const updateUser = (
+//   formData: {
+//     fname: string;
+//     lname: string;
+//     username: string;
+//     mobile: string;
+//     account_role: number;
+//   },
+//   admin_id: number
+// ) => {
+//   return api.put(`/login/admin/update/${admin_id}`, formData);
+// };
 
 export const changeUserPassword = (
   formData: {

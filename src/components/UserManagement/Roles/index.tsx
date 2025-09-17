@@ -20,7 +20,7 @@ import ViewEditDialog from "../../../utils/ui-components/ViewEditDialog";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 
 import AddOrUpdateRoles, { RoleInterface } from "./AddOrUpdateRoles";
-import { getRolesPaginated } from "../../../assets/api";
+import { getRoles, getRolesPaginated } from "../../../assets/api";
 import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
 import { usePermissionContext } from "../../../App";
 import { maxHeaderSize } from "http";
@@ -70,10 +70,10 @@ function Roles() {
     };
 
     try {
-      const response = await getRolesPaginated(formData);
-      const list = response.data.data.roles || [];
-      const pagination = response.data.data.pagination;
-      setCount(pagination?.total_items);
+      const response = await getRoles(formData);
+      const list = response.data?.data?.roles || [];
+      const pagination = response.data?.data?.pagination;
+      setCount(pagination?.total_count);
       setListRoles(list);
     } catch (error) {
       openSnackBar(String(error), "error", 3000);
@@ -126,9 +126,9 @@ function Roles() {
 
   const columns = useMemo(
     () => [
-      { field: "id", headerName: "ID", flex: 1, maxWidth: 100 },
-      { field: "role", headerName: "Name", flex: 1 },
-      { field: "roleDescription", headerName: "Description", flex: 3 },
+      { field: "_id", headerName: "ID", flex: 1, width: 150 },
+      { field: "role_name", headerName: "Name", flex: 1.5, width: 300 },
+      { field: "description", headerName: "Description", flex: 3 },
       ...(hasWriteAccess
         ? [
             {
@@ -152,10 +152,10 @@ function Roles() {
                         color="primary"
                         onClick={() => {
                           const role: RoleInterface = {
-                            role_id: params.row.id,
-                            role: params.row.role,
-                            roleDescription: params.row.roleDescription,
-                            permissions: params.row.permissions,
+                            role_id: params.row._id,
+                            role: params.row.role_name,
+                            roleDescription: params.row?.description,
+                            permissions: params.row.feature_grant,
                           };
                           handleSetOpen(`Update Role : ${role.role}`, role);
                         }}
@@ -270,6 +270,7 @@ function Roles() {
             columns={columns}
             rows={listRoles}
             rowCount={count}
+            getRowId={(row) => row._id}
             style={{ overflow: "auto" }}
             loading={isloading}
             slots={{

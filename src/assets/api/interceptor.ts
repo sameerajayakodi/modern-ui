@@ -12,14 +12,14 @@ const dev = import.meta.env.VITE_API_DEV;
 const prod = import.meta.env.VITE_API_PROD;
 
 const interceptor = axios.create({
-  baseURL: import.meta.env.MODE === "development" ? dev : prod
+  baseURL: import.meta.env.MODE === "development" ? dev : prod,
 });
 
 interceptor.interceptors.request.use(
   (req) => {
     if (store?.getState()?.auth?.authData) {
       const decryptedDefaultData = getState(store?.getState()?.auth?.authData);
-      req.headers["Authorization"] = `Bearer ${decryptedDefaultData.token}`;
+      req.headers["Authorization"] = `Bearer ${decryptedDefaultData.tokens.access_token}`;
     }
     return req;
   },

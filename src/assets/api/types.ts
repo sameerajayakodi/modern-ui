@@ -28,3 +28,16 @@ export type User = {
   // full_name is a virtual, you can compute it in frontend if needed
   full_name?: string;
 };
+
+export const PERMISSIONS = {
+  IS_SUPER_ADMIN: 1,
+  IS_PRIMARY_ROLE: 2,
+  USERS_FETCH: 3,
+  USERS_MODIFY: 4,
+  ROLES_FETCH: 5,
+  ROLES_MODIFY: 6,
+  TEMPLATE_FETCH: 7,
+  TEMPLATE_MODIFY: 8,
+  QUESTIONNAIRE_FETCH: 9,
+  QUESTIONNAIRE_MODIFY: 10,
+};

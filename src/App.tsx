@@ -51,7 +51,7 @@ function App({ store }: any) {
         <ThemeProvider theme={themes(customization)}>
           <PermissionContext.Provider
             value={{
-              permission: user?.user?.feature_grant || "",
+              permission: user?.user?.role?.feature_grant || "",
               token: user?.tokens?.access_token || "",
               rememberMe: rememberMe || false,
             }}
