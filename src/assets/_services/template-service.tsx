@@ -1,5 +1,5 @@
 import * as api from "../api/index";
-import { template } from "../api/template";
+import { template, templateStyle } from "../api/template";
 
 export const TemplateService = {
   getTemplates,
@@ -34,6 +34,7 @@ interface TemplateApiResponse {
     };
     header?: {
       design: {
+        style: string;
         background: {
           gradient: boolean;
           bgColor1: string;
@@ -114,10 +115,8 @@ interface TemplateApiResponse {
   suc_code: number;
 }
 
-// Function to transform API response to template format
-const transformApiTemplateToTemplate = (
-  apiTemplate: any
-): template & { name?: string; _id?: string } => {
+//! Function to transform API response to template format
+const transformApiTemplateToTemplate = (apiTemplate: any): template => {
   // Create base body structure (always present in API response)
   const body = {
     design: {
@@ -233,7 +232,7 @@ const transformApiTemplateToTemplate = (
     result.header = {
       enable: apiTemplate.header.enable,
       design: {
-        style: "type1" as any, // Default style since it's not in API response
+        style: apiTemplate.header.design.style as templateStyle,
         background: {
           gradient: apiTemplate.header.design.background.gradient,
           bgColor1: apiTemplate.header.design.background.bgColor1,
@@ -272,21 +271,25 @@ const transformApiTemplateToTemplate = (
       enable: apiTemplate.footer.enable,
       design: {
         background: {
-          gradient: false,
-          bgColor1: "#f5f5f5",
-          bgColor2: "#e0e0e0",
+          gradient: apiTemplate.footer.design?.background?.gradient || false,
+          bgColor1:
+            apiTemplate.footer.design?.background?.bgColor1 || "#f5f5f5",
+          bgColor2:
+            apiTemplate.footer.design?.background?.bgColor2 || "#e0e0e0",
         },
         logo: {
-          src: "",
-          width: 80,
-          height: 40,
-          enable: false,
+          src: apiTemplate.footer.design?.logo?.src || "",
+          width: apiTemplate.footer.design?.logo?.width || 80,
+          height: apiTemplate.footer.design?.logo?.height || 40,
+          enable: apiTemplate.footer.design?.logo?.enable || false,
         },
         company: {
-          font: "Arial",
-          style: [0, 0, 0] as Array<1 | 0>,
-          color: "#333333",
-          size: 14,
+          font: apiTemplate.footer.design?.company?.font || "Arial",
+          style:
+            (apiTemplate.footer.design?.company?.style as Array<1 | 0>) ||
+            ([0, 0, 0] as Array<1 | 0>),
+          color: apiTemplate.footer.design?.company?.color || "#333333",
+          size: apiTemplate.footer.design?.company?.size || 14,
         },
       },
       values: {
@@ -302,6 +305,129 @@ const transformApiTemplateToTemplate = (
   return result;
 };
 
+//! Function to transform template to API format
+const transformTemplateToApiFormat = (templateData: template) => {
+  const apiTemplate: any = {
+    name: templateData.name,
+    body: {
+      design: {
+        background: {
+          gradient: templateData.body.design.background.gradient,
+          bgColor1: templateData.body.design.background.bgColor1,
+          bgColor2: templateData.body.design.background.bgColor2,
+        },
+        image: {
+          width: templateData.body.design.image.width,
+          height: templateData.body.design.image.height,
+          default: templateData.body.design.image.default || "",
+          enable: templateData.body.design.image.enable,
+        },
+      },
+    },
+    questionnaire: {
+      design: {
+        background: {
+          gradient: templateData.questionnaire.design.background.gradient,
+          bgColor1: templateData.questionnaire.design.background.bgColor1,
+          bgColor2: templateData.questionnaire.design.background.bgColor2,
+        },
+        question: {
+          font: templateData.questionnaire.design.question.font,
+          style: templateData.questionnaire.design.question.style,
+          color: templateData.questionnaire.design.question.color,
+          size: templateData.questionnaire.design.question.size,
+        },
+        subtext: {
+          font: templateData.questionnaire.design.subtext.font,
+          style: templateData.questionnaire.design.subtext.style,
+          color: templateData.questionnaire.design.subtext.color,
+          size: templateData.questionnaire.design.subtext.size,
+        },
+        answers: {
+          font: templateData.questionnaire.design.answers.font,
+          style: templateData.questionnaire.design.answers.style,
+          color: templateData.questionnaire.design.answers.color,
+          size: templateData.questionnaire.design.answers.size,
+        },
+      },
+    },
+  };
+
+  // Add header if it exists
+  if (templateData.header) {
+    apiTemplate.header = {
+      enable: templateData.header.enable,
+      design: {
+        style: templateData.header.design.style, // This should be "type 1", "type 2", etc.
+        background: {
+          gradient: templateData.header.design.background.gradient,
+          bgColor1: templateData.header.design.background.bgColor1,
+          bgColor2: templateData.header.design.background.bgColor2,
+        },
+        logo: {
+          src: templateData.header.design.logo.src || "",
+          width: templateData.header.design.logo.width,
+          height: templateData.header.design.logo.height,
+          default: templateData.header.design.logo.default || "",
+          enable: templateData.header.design.logo.enable,
+        },
+        title: {
+          font: templateData.header.design.title.font,
+          style: templateData.header.design.title.style,
+          color: templateData.header.design.title.color,
+          size: templateData.header.design.title.size,
+        },
+        subtitle: {
+          font: templateData.header.design.subtitle.font,
+          style: templateData.header.design.subtitle.style,
+          color: templateData.header.design.subtitle.color,
+          size: templateData.header.design.subtitle.size,
+        },
+      },
+      values: {
+        title: templateData.header.values.title,
+        subtitle: templateData.header.values.subtitle,
+      },
+    };
+  }
+
+  // Add footer if it exists
+  if (templateData.footer) {
+    apiTemplate.footer = {
+      enable: templateData.footer.enable,
+      design: {
+        background: {
+          gradient: templateData.footer.design.background.gradient,
+          bgColor1: templateData.footer.design.background.bgColor1,
+          bgColor2: templateData.footer.design.background.bgColor2,
+        },
+        logo: {
+          src: templateData.footer.design.logo.src || "",
+          width: templateData.footer.design.logo.width,
+          height: templateData.footer.design.logo.height,
+          enable: templateData.footer.design.logo.enable,
+        },
+        company: {
+          font: templateData.footer.design.company.font,
+          style: templateData.footer.design.company.style,
+          color: templateData.footer.design.company.color,
+          size: templateData.footer.design.company.size,
+        },
+      },
+      values: {
+        companyText: templateData.footer.values.companyText,
+        twitter: templateData.footer.values.twitter || "",
+        facebook: templateData.footer.values.facebook || "",
+        instagram: templateData.footer.values.instagram || "",
+        linkedin: templateData.footer.values.linkedin || "",
+      },
+    };
+  }
+
+  return apiTemplate;
+};
+
+//get templates
 async function getTemplates() {
   try {
     const response = await api.getTemplates();
@@ -322,38 +448,21 @@ async function getTemplates() {
     }
   } catch (error: any) {
     // Handle specific error cases
-    if (error?.response?.status === 401) {
-      return {
-        isSuccess: false,
-        error: "Authentication required. Please log in again.",
-      };
-    } else if (error?.response?.status === 403) {
-      return {
-        isSuccess: false,
-        error: "Access denied. You don't have permission to view templates.",
-      };
-    } else if (error?.response?.status === 404) {
-      return {
-        isSuccess: false,
-        error: "Templates endpoint not found. Please contact support.",
-      };
-    } else if (error?.response?.data?.comment) {
-      return {
-        isSuccess: false,
-        error: error.response.data.comment,
-      };
-    } else {
-      return {
-        isSuccess: false,
-        error:
-          error?.message || "Network error occurred while fetching templates",
-      };
-    }
+
+    return {
+      isSuccess: false,
+      error:
+        error?.message || "Network error occurred while fetching templates",
+    };
   }
 }
 async function saveTemplate(templateData: template, name: string) {
   try {
-    const response = await api.saveTemplate({ ...templateData, name });
+    // Add name to template data and transform to API format
+    const templateWithName = { ...templateData, name };
+    const apiFormattedData = transformTemplateToApiFormat(templateWithName);
+
+    const response = await api.saveTemplate(apiFormattedData);
     return {
       isSuccess: true,
       data: response.data,
@@ -380,7 +489,14 @@ async function saveTemplate(templateData: template, name: string) {
 
 async function updateTemplate(id: string, templateData: template) {
   try {
-    const response = await api.updateTemplate(id, templateData);
+    console.log("Updating template with ID:", id, templateData);
+
+    // Transform template data to API format
+    const apiFormattedData = transformTemplateToApiFormat(templateData);
+
+    console.log("API formatted data:", apiFormattedData);
+
+    const response = await api.updateTemplate(id, apiFormattedData);
     return {
       isSuccess: true,
       data: response.data,

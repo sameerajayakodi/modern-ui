@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 export type template = {
+  _id?: string;
+  name?: string;
   body: {
     design: {
       background: background;
@@ -77,10 +79,10 @@ export type image = {
 };
 
 export enum templateStyle {
-  Type1 = "type1",
-  Type2 = "type2",
-  Type3 = "type3",
-  Type4 = "type4",
+  Type1 = "type 1",
+  Type2 = "type 2",
+  Type3 = "type 3",
+  Type4 = "type 4",
 }
 
 export const templateJSON = {
@@ -216,6 +218,7 @@ export const templateJSON = {
 
 // Helper function to create a default template
 export const createDefaultTemplate = (): template => ({
+  // _id and name will be undefined for new templates, assigned by server
   body: {
     design: {
       background: {
@@ -345,3 +348,36 @@ export const createDefaultTemplate = (): template => ({
     },
   },
 });
+
+// API Response types
+export interface TemplateApiResponse {
+  isSuccess: boolean;
+  data?: template[];
+  error?: string;
+}
+
+export interface TemplateUpdateResponse {
+  isSuccess: boolean;
+  data?: template;
+  error?: string;
+}
+
+// Template with required ID for updates
+export type TemplateWithId = template & {
+  _id: string;
+  name: string;
+};
+
+// Helper function to check if template can be updated
+export const canUpdateTemplate = (
+  template: template
+): template is TemplateWithId => {
+  return !!(template._id && template.name);
+};
+
+// Helper function to prepare template for API update
+export const prepareTemplateForUpdate = (template: template): template => {
+  // Remove any undefined values that might cause API issues
+  const cleanTemplate = JSON.parse(JSON.stringify(template));
+  return cleanTemplate;
+};

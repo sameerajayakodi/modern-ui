@@ -4,7 +4,6 @@ import {
   Typography,
   alpha,
   Grid,
-  Avatar,
   useTheme,
   ToggleButton,
   ToggleButtonGroup,
@@ -81,10 +80,14 @@ const PreviewContainer = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
   height: viewMode === "mobile" ? "600px" : "100%", // Fixed heights that fit within frames
   backgroundColor: "#FAFBFF",
   position: "relative",
-  overflow: "hidden", // Hide overflow since we want internal scrolling
+  overflow: viewMode === "mobile" ? "auto" : "hidden", // Allow scrolling in mobile view
   fontSize: viewMode === "mobile" ? "14px" : "16px",
   display: "flex",
   flexDirection: "column",
+  ...(viewMode === "mobile" && {
+    // For mobile, allow content to grow beyond container height
+    minHeight: "600px",
+  }),
 }));
 
 const QuestionCard = styled(Box)<{ viewMode: string }>(
@@ -151,23 +154,31 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
     // Handle background image if provided
     if (bodyImage?.enable && bodyImage?.src) {
       baseStyle.backgroundImage = `url(${bodyImage.src})`;
-      baseStyle.backgroundSize = "cover";
-      baseStyle.backgroundPosition = "center";
+      baseStyle.backgroundSize = "cover"; // Ensures image covers entire area
+      baseStyle.backgroundPosition = "center center"; // Centers the image
       baseStyle.backgroundRepeat = "no-repeat";
+      baseStyle.backgroundAttachment = "local"; // Image scrolls with content
+
+      // Ensure the image covers the entire height and width
+      baseStyle.minHeight = "100%";
+      baseStyle.minWidth = "100%";
     }
 
     // Handle background color/gradient
     if (background.gradient) {
-      baseStyle.background = `linear-gradient(135deg, ${
+      const gradientStyle = `linear-gradient(135deg, ${
         background.bgColor1 || "#ffffff"
       }, ${background.bgColor2 || "#f0f0f0"})`;
 
       // If there's both image and gradient, combine them
       if (bodyImage?.enable && bodyImage?.src) {
-        baseStyle.background = `linear-gradient(135deg, ${
-          background.bgColor1 || "#ffffff"
-        }, ${background.bgColor2 || "#f0f0f0"}), url(${bodyImage.src})`;
-        baseStyle.backgroundBlendMode = "overlay";
+        baseStyle.background = `${gradientStyle}, url(${bodyImage.src})`;
+        baseStyle.backgroundBlendMode = "multiply"; // Better blending for readability
+        baseStyle.backgroundSize = "cover, cover";
+        baseStyle.backgroundPosition = "center, center";
+        baseStyle.backgroundRepeat = "no-repeat, no-repeat";
+      } else {
+        baseStyle.background = gradientStyle;
       }
     } else {
       baseStyle.backgroundColor = background.bgColor1 || "#ffffff";
@@ -343,8 +354,15 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                     }}
                   >
                     {templateData.header.design.logo?.enable !== false && (
-                      <Avatar
-                        variant="rounded"
+                      <Box
+                        component="img"
+                        src={
+                          templateData.header.design.logo?.src ||
+                          (theme.palette.mode === "light"
+                            ? site_landing_light
+                            : site_landing_dark)
+                        }
+                        alt="Logo"
                         sx={{
                           width:
                             viewMode === "mobile"
@@ -362,65 +380,10 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                                       80)
                                 )
                               : templateData.header.design.logo?.height || 80,
-                          borderRadius: 1,
-                          flexShrink: 0,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden", // ensure image is clipped to avatar bounds
-                          boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)",
+                          objectFit: "contain",
+                          display: "block",
                         }}
-                      >
-                        {templateData.header.design.logo?.src ? (
-                          <img
-                            src={templateData.header.design.logo.src}
-                            alt="Logo"
-                            style={{
-                              width: "100%",
-                              height: "100%",
-                              objectFit: "cover",
-                              objectPosition: "center",
-                              display: "block",
-                            }}
-                          />
-                        ) : (
-                          <Box
-                            sx={{
-                              width: 40,
-                              height: 30,
-                              backgroundColor: "white",
-                              borderRadius: "6px",
-                              position: "relative",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              "&::before": {
-                                content: '""',
-                                position: "absolute",
-                                top: "50%",
-                                left: "50%",
-                                transform: "translate(-50%, -50%)",
-                                width: 16,
-                                height: 16,
-                                backgroundColor: theme.palette.primary.main,
-                                borderRadius: "50%",
-                              },
-                              "&::after": {
-                                content: '""',
-                                position: "absolute",
-                                bottom: 4,
-                                left: "50%",
-                                transform: "translateX(-50%)",
-                                width: 0,
-                                height: 0,
-                                borderLeft: "8px solid transparent",
-                                borderRight: "8px solid transparent",
-                                borderBottom: `8px solid ${theme.palette.primary.main}`,
-                              },
-                            }}
-                          />
-                        )}
-                      </Avatar>
+                      />
                     )}
                   </Grid>
 
@@ -526,7 +489,11 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                 ),
                 p: viewMode === "mobile" ? "10px 8px" : "20px 16px",
                 flex: 1, // Take remaining space in the fixed height container
-                overflowY: "auto", // Allow scrolling for both views
+                overflowY: viewMode === "mobile" ? "visible" : "auto", // Remove scroll for mobile, parent handles it
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                minHeight: viewMode === "mobile" ? "auto" : "100%",
               }}
             >
               {/* Sample Questions Preview */}
@@ -806,6 +773,8 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-around",
+                  flexShrink: 0,
+                  marginTop: "auto",
                 }}
               >
                 {templateData.footer.design.logo?.enable !== false && (

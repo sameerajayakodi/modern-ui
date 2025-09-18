@@ -44,6 +44,7 @@ import ImageReplaceComponent from "../../../utils/ui-components/FormsUI/ImageRep
 import { Formik, useFormikContext } from "formik";
 import UtilsColorPicker from "../../../utils/ui-components/FormsUI/ColorPicker";
 import { TemplateService } from "../../../assets/_services/template-service";
+import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
 
 // Styled components
 const StyledPaper = styled(Paper)(({ theme }) => ({
@@ -204,11 +205,10 @@ const QuizTemplateEditor: React.FC = () => {
   const [templateData, setTemplateData] = useState<template>(
     createDefaultTemplate()
   );
-  const [templates, setTemplates] = useState<
-    (template & { name?: string; _id?: string })[]
-  >([]);
-  const [loading, setLoading] = useState(false);
+  const [templates, setTemplates] = useState<template[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   // Load templates from API on component mount
   useEffect(() => {
@@ -224,8 +224,8 @@ const QuizTemplateEditor: React.FC = () => {
 
       if (result.isSuccess && result.data) {
         setTemplates(result.data);
-        // Set the first template as default if available
-        if (result.data.length > 0) {
+        // Only set the first template as default on initial load
+        if (result.data.length > 0 && isInitialLoad) {
           setTemplateData(result.data[0]);
         }
         setError(null); // Clear any previous errors
@@ -239,6 +239,7 @@ const QuizTemplateEditor: React.FC = () => {
       // Keep the current default template if API fails
     } finally {
       setLoading(false);
+      setIsInitialLoad(false);
     }
   };
 
@@ -944,7 +945,7 @@ const QuizTemplateEditor: React.FC = () => {
         ),
       },
       {
-        id: templateStyle.Type4 || "Type4",
+        id: templateStyle.Type4,
         name: "Template 04",
         color: "#8b5cf6", // Purple
         preview: (
@@ -1056,26 +1057,44 @@ const QuizTemplateEditor: React.FC = () => {
   };
 
   const handleSaveTemplate = async () => {
+    if (!templateData?._id) {
+      setError("No template selected to save.");
+      return;
+    }
+
     setLoading(true);
     setError(null);
-    try {
-      const templateName = `Template_${Date.now()}`;
 
-      const result = await TemplateService.saveTemplate(
-        templateData,
-        templateName
+    try {
+      const result = await TemplateService.updateTemplate(
+        templateData._id,
+        templateData
       );
+      console.log("Updated template data:", result.data);
 
       if (result.isSuccess) {
-        // Show success message
-        setError(null);
-        // Optionally reload templates
-        await loadTemplates();
+        // Find the index of the updated template
+        const index = templates.findIndex((t) => t._id === templateData._id);
+        if (index !== -1) {
+          // Update the template in the local list
+          const updatedTemplates = [...templates];
+          updatedTemplates[index] = {
+            ...updatedTemplates[index],
+            ...templateData,
+          };
+          setTemplates(updatedTemplates);
+        }
+        
+        openSnackBar("Template saved successfully.", "success", 3000);
       } else {
-        setError(`Save failed: ${result.error}`);
+        openSnackBar("Failed to save template.", "error", 5000);
       }
-    } catch (err: any) {
-      setError(`Save failed: ${err?.message || "Unknown error"}`);
+    } catch (err) {
+      openSnackBar(
+        "An unexpected error occurred while saving the template.",
+        "error",
+        5000
+      );
     } finally {
       setLoading(false);
     }
@@ -1089,6 +1108,32 @@ const QuizTemplateEditor: React.FC = () => {
   const handleLoadTemplate = (template: template) => {
     setTemplateData(template);
   };
+
+  // Show loading state during initial load to prevent flash of default template
+  if (loading && isInitialLoad) {
+    return (
+      <Box sx={{ maxWidth: "100%", margin: "auto", p: 3 }}>
+        <Typography variant="h4" gutterBottom sx={{ mb: 3 }}>
+          Quiz Template Editor
+        </Typography>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            minHeight: "400px",
+          }}
+        >
+          <Box sx={{ textAlign: "center" }}>
+            <CircularProgress size={48} sx={{ mb: 2 }} />
+            <Typography variant="body1" color="text.secondary">
+              Loading templates...
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ maxWidth: "100%", margin: "auto", p: 3 }}>
@@ -1225,7 +1270,7 @@ const QuizTemplateEditor: React.FC = () => {
                   <Typography>Quiz Content Background</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
-                  {renderBackgroundControls("questionnaire")}
+                  {renderBackgroundControls("body")}
                 </AccordionDetails>
               </Accordion>
 
@@ -1429,9 +1474,10 @@ const QuizTemplateEditor: React.FC = () => {
                 color="primary"
                 startIcon={loading ? <CircularProgress size={16} /> : <Save />}
                 onClick={handleSaveTemplate}
-                disabled={loading}
+                disabled={loading || !templateData?._id}
+                sx={{ mr: 1 }}
               >
-                {loading ? "Saving..." : "Save Template"}
+                Update Template
               </Button>
               <Button
                 variant="outlined"
@@ -1441,7 +1487,7 @@ const QuizTemplateEditor: React.FC = () => {
               >
                 Reset
               </Button>
-              {/* <Button
+              <Button
                 variant="outlined"
                 color="info"
                 onClick={() => {
@@ -1483,7 +1529,7 @@ const QuizTemplateEditor: React.FC = () => {
                     }
                   }}
                 />
-              </Button> */}
+              </Button>
             </Box>
           </StyledPaper>
         </Grid>
