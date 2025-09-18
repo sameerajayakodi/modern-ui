@@ -801,16 +801,18 @@ export const getChannelList = (
 };
 
 // Template API functions
+import { template } from "./template";
+
 export const getTemplates = () => {
   return api.get("/templates");
 };
 
-export const saveTemplate = (templateData: any) => {
+export const saveTemplate = (templateData: template) => {
   return api.post("/templates", templateData);
 };
 
-export const updateTemplate = (id: string, templateData: any) => {
-  return api.put(`/templates/${id}`, templateData);
+export const updateTemplate = (id: string, templateData: template) => {
+  return api.patch(`/templates/${id}`, templateData);
 };
 
 export const deleteTemplate = (id: string) => {
