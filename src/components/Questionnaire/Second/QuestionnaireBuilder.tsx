@@ -1,0 +1,847 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import MenuIcon from "@mui/icons-material/Menu";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import {
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  FormControl,
+  FormControlLabel,
+  Grid,
+  IconButton,
+  MenuItem,
+  Paper,
+  Radio,
+  RadioGroup,
+  Select,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { Form, Formik, FormikHelpers } from "formik";
+import React, { useCallback, useEffect, useState } from "react";
+import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import { useLocation, useNavigate } from "react-router-dom";
+import * as Yup from "yup";
+
+import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
+// Adjust the import path to your snackbar utility file
+import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
+import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
+import LanguageTabs from "../LanguageTabs";
+import AddNewQuestion from "./AddNewQuestion";
+
+// --- Enums and Interfaces (No Changes) ---
+enum QuestionType {
+  TEXT = "text",
+  SINGLE_CHOICE = "radio",
+  DROPDOWN = "dropdown",
+  CHECKBOXES = "checkboxes",
+  DATE = "date",
+  TIME = "time",
+  FILE_UPLOAD = "fileUpload",
+  NUMBER = "number",
+}
+
+enum Language {
+  ENGLISH = "english",
+  SINHALA = "sinhala",
+  TAMIL = "tamil",
+}
+
+const LANGUAGE_CODE_TO_ENUM: Record<string, Language> = {
+  en: Language.ENGLISH,
+  si: Language.SINHALA,
+  ta: Language.TAMIL,
+};
+
+const LANGUAGE_ENUM_TO_CODE: Record<Language, string> = {
+  [Language.ENGLISH]: "en",
+  [Language.SINHALA]: "si",
+  [Language.TAMIL]: "ta",
+};
+
+const LANGUAGE_DISPLAY_NAMES: Record<Language, string> = {
+  [Language.ENGLISH]: "English",
+  [Language.SINHALA]: "සිංහල",
+  [Language.TAMIL]: "தமிழ்",
+};
+
+interface QuestionOption {
+  id: string;
+  text: { [key in Language]?: string };
+  code: string;
+}
+
+interface Question {
+  id: string;
+  questionIdentifier: string;
+  type: QuestionType;
+  required: boolean;
+  text: { [key in Language]?: string };
+  options: QuestionOption[];
+  category?: string;
+  minValue?: number;
+  maxValue?: number;
+  allowMultiple?: boolean;
+  fileTypes?: string[];
+}
+
+interface FormData {
+  survey_title: { [key in Language]?: string };
+  description: { [key in Language]?: string };
+  languages: { [key in Language]: boolean };
+  questions: Question[];
+}
+
+interface QuestionFormData {
+  questionIdentifier?: string;
+  questionType: string;
+  questionTitle: { english: string; sinhala: string; tamil: string };
+  isRequired: boolean;
+  language: string;
+  answerOptions: {
+    text: { english: string; sinhala: string; tamil: string };
+    code: string;
+  }[];
+  minValue?: number;
+  maxValue?: number;
+  allowMultiple?: boolean;
+  fileTypes?: string[];
+  requireIdentifier?: boolean;
+}
+
+interface ReceivedFormData {
+  questionnaire_name: string;
+  supported_languages: string[];
+  distribution_medium: string[];
+  template: string;
+}
+
+interface Props {
+  onSubmit?: (values: FormData) => void;
+}
+
+const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const processedFormData = location.state;
+  const [receivedFormData, setReceivedFormData] =
+    useState<ReceivedFormData | null>(null);
+  const [supportedLanguages, setSupportedLanguages] = useState<Language[]>([
+    Language.ENGLISH,
+  ]);
+  const [activeLanguage, setActiveLanguage] = useState<Language>(
+    Language.ENGLISH
+  );
+
+  useEffect(() => {
+    if (processedFormData) {
+      setReceivedFormData(processedFormData);
+      console.log("Received form data:", processedFormData);
+      if (
+        processedFormData.supported_languages &&
+        Array.isArray(processedFormData.supported_languages)
+      ) {
+        const languages = processedFormData.supported_languages
+          .map((code) => LANGUAGE_CODE_TO_ENUM[code])
+          .filter(Boolean) as Language[];
+        if (languages.length > 0) {
+          setSupportedLanguages(languages);
+          setActiveLanguage(languages[0]);
+        }
+      }
+    }
+  }, [processedFormData]);
+
+  const languageOptions = supportedLanguages.map((lang) => ({
+    label: LANGUAGE_DISPLAY_NAMES[lang],
+    value: lang,
+  }));
+
+  // *** THIS IS THE FIX ***
+  // Helper to create an object with language keys initialized to an empty string.
+  const createInitialLanguageValues = (
+    languages: Language[]
+  ): Record<Language, string> => {
+    return languages.reduce((acc, lang) => {
+      acc[lang] = "";
+      return acc;
+    }, {} as Record<Language, string>);
+  };
+
+  // Dynamically create initial values based on the supported languages.
+  const initialValues: FormData = {
+    survey_title: createInitialLanguageValues(supportedLanguages),
+    description: createInitialLanguageValues(supportedLanguages),
+    languages: supportedLanguages.reduce((acc, lang) => {
+      acc[lang] = true;
+      return acc;
+    }, {} as Record<Language, boolean>),
+    questions: [],
+  };
+
+  const validationSchema = Yup.object().shape({
+    survey_title: Yup.object().shape(
+      supportedLanguages.reduce((schema, lang) => {
+        schema[lang] = Yup.string().required(
+          `${LANGUAGE_DISPLAY_NAMES[lang]} title is required`
+        );
+        return schema;
+      }, {} as Record<Language, Yup.StringSchema>)
+    ),
+    description: Yup.object().shape(
+      supportedLanguages.reduce((schema, lang) => {
+        schema[lang] = Yup.string().required(
+          `${LANGUAGE_DISPLAY_NAMES[lang]} description is required`
+        );
+        return schema;
+      }, {} as Record<Language, Yup.StringSchema>)
+    ),
+  });
+
+  const handleDragEnd = (result: any, values: FormData, setValues: any) => {
+    if (!result.destination) return;
+    const items = Array.from(values.questions);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+    setValues({ ...values, questions: items });
+  };
+
+  const removeQuestion = (
+    questionId: string,
+    values: FormData,
+    setValues: any
+  ) => {
+    setValues({
+      ...values,
+      questions: values.questions.filter((q) => q.id !== questionId),
+    });
+  };
+
+  const handleSubmit = async (
+    values: FormData,
+    { setSubmitting, validateForm, setTouched }: FormikHelpers<FormData>
+  ) => {
+    const errors = await validateForm(values);
+    if (Object.keys(errors).length > 0) {
+      setTouched({
+        survey_title: supportedLanguages.reduce(
+          (acc, lang) => ({ ...acc, [lang]: true }),
+          {}
+        ),
+        description: supportedLanguages.reduce(
+          (acc, lang) => ({ ...acc, [lang]: true }),
+          {}
+        ),
+      });
+      const firstErrorLang = supportedLanguages.find(
+        (lang) => errors.survey_title?.[lang] || errors.description?.[lang]
+      );
+      if (firstErrorLang) {
+        setActiveLanguage(firstErrorLang);
+      }
+      openSnackBar("Please fill in all required fields.", "warning", 4000);
+      setSubmitting(false);
+      return;
+    }
+
+    if (onSubmit) onSubmit(values);
+
+    if (!receivedFormData) {
+      openSnackBar("Missing initial data. Please start over.", "error", 6000);
+      setSubmitting(false);
+      return;
+    }
+
+    const payload = transformFormDataToApiFormat(values, receivedFormData);
+
+    try {
+      const response = await createQuestionnaire(payload);
+      if (response.isSuccess) {
+        openSnackBar("Questionnaire created successfully!", "success", 4000);
+        navigate("/questionnaires/new-questionnaire");
+      } else {
+        openSnackBar(
+          response.error || "Failed to create questionnaire.",
+          "error",
+          6000
+        );
+      }
+    } catch (error) {
+      openSnackBar(
+        "An unexpected error occurred. Please try again.",
+        "error",
+        6000
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAddQuestion = useCallback(
+    (
+      newQuestionData: QuestionFormData,
+      setValues: (values: FormData) => void,
+      values: FormData
+    ) => {
+      const newQuestionId = `q${Date.now()}`;
+      const questionText: { [key in Language]?: string } = {};
+      supportedLanguages.forEach((lang) => {
+        const langKey = lang as keyof typeof newQuestionData.questionTitle;
+        if (newQuestionData.questionTitle[langKey]) {
+          questionText[lang] = newQuestionData.questionTitle[langKey];
+        }
+      });
+      const options = newQuestionData.answerOptions.map((opt, index) => {
+        const optionText: { [key in Language]?: string } = {};
+        supportedLanguages.forEach((lang) => {
+          const langKey = lang as keyof typeof opt.text;
+          if (opt.text[langKey]) {
+            optionText[lang] = opt.text[langKey];
+          }
+        });
+        return {
+          id: `opt${index + 1}_${newQuestionId}`,
+          text: optionText,
+          code: opt.code,
+        };
+      });
+      const newQuestion: Question = {
+        id: newQuestionId,
+        questionIdentifier: newQuestionData.questionIdentifier || newQuestionId,
+        type: newQuestionData.questionType as QuestionType,
+        required: newQuestionData.isRequired,
+        text: questionText,
+        options,
+        minValue: newQuestionData.minValue,
+        maxValue: newQuestionData.maxValue,
+        allowMultiple: newQuestionData.allowMultiple,
+        fileTypes: newQuestionData.fileTypes,
+        category: "New Question",
+      };
+      setValues({ ...values, questions: [...values.questions, newQuestion] });
+    },
+    [supportedLanguages]
+  );
+
+  // --- The rest of the component is unchanged ---
+  const renderQuestionByType = (
+    question: Question,
+    activeLanguage: Language
+  ) => {
+    switch (question.type) {
+      case QuestionType.SINGLE_CHOICE:
+        return (
+          <RadioGroup>
+            {question.options.map((option) => (
+              <FormControlLabel
+                key={option.id}
+                value={option.id}
+                control={<Radio disabled />}
+                label={option.text[activeLanguage] || ""}
+              />
+            ))}
+          </RadioGroup>
+        );
+
+      case QuestionType.CHECKBOXES:
+        return (
+          <div>
+            {question.options.map((option) => (
+              <FormControlLabel
+                key={option.id}
+                control={<Checkbox disabled />}
+                label={option.text[activeLanguage] || ""}
+              />
+            ))}
+          </div>
+        );
+
+      case QuestionType.DROPDOWN:
+        return (
+          <FormControl fullWidth variant="outlined" size="small" disabled>
+            <Select
+              value=""
+              displayEmpty
+              renderValue={() => <em>Select an option</em>}
+            >
+              {question.options.map((option) => (
+                <MenuItem key={option.id} value={option.id}>
+                  {option.text[activeLanguage] || ""}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        );
+
+      case QuestionType.TEXT:
+        return (
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Enter your answer"
+            disabled
+          />
+        );
+
+      case QuestionType.NUMBER:
+        return (
+          <TextField
+            fullWidth
+            type="number"
+            size="small"
+            placeholder="Enter a number"
+            disabled
+            InputProps={{
+              inputProps: {
+                min: question.minValue,
+                max: question.maxValue,
+              },
+            }}
+          />
+        );
+
+      case QuestionType.DATE:
+        return (
+          <TextField
+            fullWidth
+            type="date"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            disabled
+          />
+        );
+
+      case QuestionType.TIME:
+        return (
+          <TextField
+            fullWidth
+            type="time"
+            size="small"
+            InputLabelProps={{ shrink: true }}
+            disabled
+          />
+        );
+
+      case QuestionType.FILE_UPLOAD:
+        return (
+          <Box>
+            <Button variant="outlined" size="small" component="label" disabled>
+              {question.allowMultiple ? "Upload Files" : "Upload File"}
+              <input
+                type="file"
+                hidden
+                multiple={question.allowMultiple}
+                accept={question.fileTypes?.join(",")}
+                disabled
+              />
+            </Button>
+            {question.allowMultiple && (
+              <Typography variant="caption" display="block" sx={{ mt: 0.5 }}>
+                Multiple files allowed
+              </Typography>
+            )}
+          </Box>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const transformFormDataToApiFormat = (
+    formData: FormData,
+    receivedFormData: ReceivedFormData
+  ): any => {
+    const languageCodes = Object.keys(formData.languages)
+      .filter((lang) => formData.languages[lang as Language])
+      .map((lang) => LANGUAGE_ENUM_TO_CODE[lang as Language]);
+
+    const transformedQuestions = formData.questions.map((question, index) => {
+      const questionText: Record<string, string> = {};
+      Object.entries(question.text).forEach(([lang, text]) => {
+        const langCode = LANGUAGE_ENUM_TO_CODE[lang as Language];
+        if (text) {
+          questionText[langCode] = text;
+        }
+      });
+
+      const options = question.options.map((option, optIndex) => {
+        const optionText: Record<string, string> = {};
+        Object.entries(option.text).forEach(([lang, text]) => {
+          const langCode = LANGUAGE_ENUM_TO_CODE[lang as Language];
+          if (text) {
+            optionText[langCode] = text;
+          }
+        });
+
+        return {
+          option_text: optionText,
+          value: option.code,
+          order_index: optIndex + 1,
+        };
+      });
+
+      const questionType = mapQuestionTypeToApi(question.type);
+
+      return {
+        question_text: questionText,
+        question_type: questionType,
+        identifier: question.questionIdentifier,
+        is_required: question.required,
+        order_index: index + 1,
+        options: options,
+      };
+    });
+
+    const transformedData = {
+      questionnaire_name:
+        receivedFormData?.questionnaire_name || "New Questionnaire",
+      survey_title: mapLanguageObjectToCodeFormat(formData.survey_title),
+      description: mapLanguageObjectToCodeFormat(formData.description),
+      distribution_medium: receivedFormData?.distribution_medium || "WHATSAPP",
+      supported_languages: languageCodes,
+      template: receivedFormData?.template || "default",
+      questions: transformedQuestions,
+    };
+
+    return transformedData;
+  };
+
+  const mapLanguageObjectToCodeFormat = (obj: {
+    [key in Language]?: string;
+  }): Record<string, string> => {
+    const result: Record<string, string> = {};
+    Object.entries(obj).forEach(([lang, text]) => {
+      const langCode = LANGUAGE_ENUM_TO_CODE[lang as Language];
+      if (text) {
+        result[langCode] = text;
+      }
+    });
+    return result;
+  };
+
+  const mapQuestionTypeToApi = (type: QuestionType): string => {
+    const typeMap: Record<QuestionType, string> = {
+      [QuestionType.TEXT]: "TEXT_FIELD",
+      [QuestionType.SINGLE_CHOICE]: "RADIO",
+      [QuestionType.DROPDOWN]: "DROPDOWN",
+      [QuestionType.CHECKBOXES]: "CHECKBOX",
+      [QuestionType.DATE]: "DATE_PICKER",
+      [QuestionType.TIME]: "TIME_PICKER",
+      [QuestionType.FILE_UPLOAD]: "FILE_UPLOAD",
+      [QuestionType.NUMBER]: "NUMBER",
+    };
+
+    return typeMap[type];
+  };
+
+  return (
+    <Grid container spacing={2} sx={{ fontFamily: "inter" }}>
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+        enableReinitialize
+      >
+        {({
+          values,
+          resetForm,
+          setValues,
+          errors,
+          touched,
+          isSubmitting,
+          isValid,
+          dirty,
+        }) => {
+          const isCreateDisabled = !isValid || !dirty || isSubmitting;
+
+          return (
+            <>
+              <Grid item xs={8}>
+                <Paper elevation={3} sx={{ p: 4 }}>
+                  <Form>
+                    {/* Language Navigation */}
+                    {supportedLanguages.length > 0 && (
+                      <LanguageTabs
+                        options={languageOptions}
+                        activeValue={activeLanguage}
+                        onChange={(value) =>
+                          setActiveLanguage(value as Language)
+                        }
+                      />
+                    )}
+
+                    {/* Render individual text fields with validation */}
+                    {supportedLanguages.map((lang) => (
+                      <Box
+                        key={lang}
+                        style={{
+                          display: activeLanguage === lang ? "block" : "none",
+                        }}
+                      >
+                        {/* Survey Title */}
+                        <Box mb={3}>
+                          <Typography variant="subtitle1" gutterBottom>
+                            Survey Title
+                          </Typography>
+                          <TextFieldWrapper
+                            name={`survey_title.${lang}`}
+                            fullWidth
+                            placeholder={`Enter survey title in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                            size="small"
+                            error={
+                              touched.survey_title?.[lang] &&
+                              Boolean(errors.survey_title?.[lang])
+                            }
+                            helperText={
+                              touched.survey_title?.[lang] &&
+                              errors.survey_title?.[lang]
+                            }
+                          />
+                        </Box>
+
+                        {/* Description */}
+                        <Box mb={3}>
+                          <Typography variant="subtitle1" gutterBottom>
+                            Description
+                          </Typography>
+                          <TextFieldWrapper
+                            name={`description.${lang}`}
+                            fullWidth
+                            multiline
+                            rows={2}
+                            placeholder={`Enter survey description in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                            size="small"
+                            error={
+                              touched.description?.[lang] &&
+                              Boolean(errors.description?.[lang])
+                            }
+                            helperText={
+                              touched.description?.[lang] &&
+                              errors.description?.[lang]
+                            }
+                          />
+                        </Box>
+                      </Box>
+                    ))}
+
+                    {/* Questions Section (No changes here) */}
+                    <Box mb={4}>
+                      {values.questions.length === 0 ? (
+                        <Paper
+                          elevation={0}
+                          sx={{
+                            p: 4,
+                            textAlign: "center",
+                            border: "2px dashed #d1d5db",
+                            borderRadius: 2,
+                            backgroundColor: "#f9fafb",
+                          }}
+                        >
+                          <Typography color="text.secondary" mb={2}>
+                            No questions added yet
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            Use the form on the right to add questions to your
+                            questionnaire
+                          </Typography>
+                        </Paper>
+                      ) : (
+                        <DragDropContext
+                          onDragEnd={(result) =>
+                            handleDragEnd(result, values, setValues)
+                          }
+                        >
+                          <Droppable droppableId="questions">
+                            {(provided) => (
+                              <div
+                                {...provided.droppableProps}
+                                ref={provided.innerRef}
+                              >
+                                {values.questions.map((question, index) => (
+                                  <Draggable
+                                    key={question.id}
+                                    draggableId={question.id}
+                                    index={index}
+                                  >
+                                    {(provided) => (
+                                      <Box
+                                        ref={provided.innerRef}
+                                        {...provided.draggableProps}
+                                        mb={2}
+                                      >
+                                        <Paper
+                                          elevation={1}
+                                          sx={{
+                                            p: 3,
+                                            borderLeft: "4px solid",
+                                            borderColor: "#8a38f5",
+                                            backgroundColor: "#f5f8ff",
+                                          }}
+                                        >
+                                          <Box
+                                            display="flex"
+                                            justifyContent="space-between"
+                                            alignItems="flex-start"
+                                            mb={2}
+                                          >
+                                            <Box
+                                              display="flex"
+                                              alignItems="center"
+                                            >
+                                              <Box
+                                                {...provided.dragHandleProps}
+                                                sx={{
+                                                  display: "flex",
+                                                  alignItems: "center",
+                                                  color: "#6b7280",
+                                                  mr: 1,
+                                                  cursor: "grab",
+                                                }}
+                                              >
+                                                <MenuIcon />
+                                              </Box>
+                                              <Box
+                                                sx={{
+                                                  backgroundColor: "#6366f1",
+                                                  color: "white",
+                                                  borderRadius: "50%",
+                                                  width: 28,
+                                                  height: 28,
+                                                  display: "flex",
+                                                  alignItems: "center",
+                                                  justifyContent: "center",
+                                                  mr: 2,
+                                                  fontWeight: "bold",
+                                                }}
+                                              >
+                                                {index + 1}
+                                              </Box>
+                                              <Typography variant="h2">
+                                                {question.text[
+                                                  activeLanguage
+                                                ] || ""}
+                                                {question.required && (
+                                                  <Typography
+                                                    component="span"
+                                                    color="error"
+                                                    sx={{ ml: 0.5 }}
+                                                  >
+                                                    *
+                                                  </Typography>
+                                                )}
+                                              </Typography>
+                                            </Box>
+                                            <IconButton
+                                              color="error"
+                                              onClick={() =>
+                                                removeQuestion(
+                                                  question.id,
+                                                  values,
+                                                  setValues
+                                                )
+                                              }
+                                              size="small"
+                                              sx={{
+                                                backgroundColor: "#fee2e2",
+                                                "&:hover": {
+                                                  backgroundColor: "#fecaca",
+                                                },
+                                              }}
+                                            >
+                                              <DeleteOutlineIcon />
+                                            </IconButton>
+                                          </Box>
+                                          <Box sx={{ mt: 2 }}>
+                                            {renderQuestionByType(
+                                              question,
+                                              activeLanguage
+                                            )}
+                                          </Box>
+                                        </Paper>
+                                      </Box>
+                                    )}
+                                  </Draggable>
+                                ))}
+                                {provided.placeholder}
+                              </div>
+                            )}
+                          </Droppable>
+                        </DragDropContext>
+                      )}
+                    </Box>
+
+                    {/* Action Buttons */}
+                    <Box
+                      sx={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        mt: 4,
+                      }}
+                    >
+                      <Button
+                        variant="outlined"
+                        startIcon={<RefreshIcon />}
+                        onClick={() => resetForm()}
+                        disabled={isSubmitting}
+                        sx={{
+                          borderRadius: "5px",
+                          color: "#383737ff",
+                          borderColor: "#d1d5db",
+                          "&:hover": {
+                            borderColor: "#9ca3af",
+                            color: "#666666ff",
+                          },
+                        }}
+                      >
+                        Reset Form
+                      </Button>
+                      <Button
+                        startIcon={
+                          isSubmitting ? (
+                            <CircularProgress size={20} color="inherit" />
+                          ) : (
+                            <CheckCircleOutlineIcon />
+                          )
+                        }
+                        variant="contained"
+                        type="submit"
+                        disabled={isCreateDisabled}
+                        sx={{
+                          backgroundColor: "#10b981",
+                          "&:hover": { backgroundColor: "#059669" },
+                          borderRadius: "5px",
+                          minWidth: "210px", // Prevents layout shift
+                        }}
+                      >
+                        {isSubmitting ? "Creating..." : "Create Questionnaire"}
+                      </Button>
+                    </Box>
+                  </Form>
+                </Paper>
+              </Grid>
+
+              {/* Add the AddNewQuestion component */}
+              <Grid item xs={4}>
+                <AddNewQuestion
+                  onQuestionAdded={(newQuestion) => {
+                    handleAddQuestion(newQuestion, setValues, values);
+                  }}
+                  supportedLanguages={supportedLanguages}
+                  activeLanguage={activeLanguage}
+                  onLanguageChange={(language) => setActiveLanguage(language)}
+                />
+              </Grid>
+            </>
+          );
+        }}
+      </Formik>
+    </Grid>
+  );
+};
+
+export default QuestionnaireBuilder;

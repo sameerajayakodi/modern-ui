@@ -1,0 +1,471 @@
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import LanguageIcon from "@mui/icons-material/Language";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import SmsIcon from "@mui/icons-material/Sms";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  FormControlLabel,
+  FormHelperText,
+  Grid,
+  Paper,
+  Typography,
+} from "@mui/material";
+import { Form, Formik } from "formik";
+import { useNavigate } from "react-router-dom";
+import * as Yup from "yup";
+import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
+
+interface Props {
+  onSubmit?: (values: FormData) => void;
+}
+
+interface FormData {
+  questionnaire_name: string;
+  languages: {
+    english: boolean;
+    sinhala: boolean;
+    tamil: boolean;
+  };
+  distribution_medium: {
+    whatsapp: boolean;
+    webPortal: boolean;
+    sms: boolean;
+  };
+  template: string;
+}
+
+interface ProcessedFormData {
+  questionnaire_name: string;
+  supported_languages: string[];
+  distribution_medium: string[];
+  template: string;
+}
+
+export const CreateNewQuestionnaires = (props: Props) => {
+  const navigate = useNavigate();
+  const initialValues: FormData = {
+    questionnaire_name: "",
+    languages: {
+      english: false,
+      sinhala: false,
+      tamil: false,
+    },
+    distribution_medium: {
+      whatsapp: false,
+      webPortal: false,
+      sms: false,
+    },
+    template: "template01",
+  };
+
+  // Validation schema
+  const validationSchema = Yup.object({
+    questionnaire_name: Yup.string().required("Questionnaire name is required"),
+    languages: Yup.object().test(
+      "at-least-one-language",
+      "At least one language must be selected",
+      (value) =>
+        (value as FormData["languages"]).english ||
+        (value as FormData["languages"]).sinhala ||
+        (value as FormData["languages"]).tamil
+    ),
+    distribution_medium: Yup.object().test(
+      "at-least-one-medium",
+      "At least one distribution medium must be selected",
+      (value) =>
+        (value as FormData["distribution_medium"]).whatsapp ||
+        (value as FormData["distribution_medium"]).webPortal ||
+        (value as FormData["distribution_medium"]).sms
+    ),
+    template: Yup.string().required("Template selection is required"),
+  });
+
+  // Handle template selection
+  const handleTemplateChange = (templateId: string, setFieldValue: any) => {
+    setFieldValue("template", templateId);
+  };
+
+  // Process form data to convert to required format
+  const processFormData = (values: FormData): ProcessedFormData => {
+    // Convert languages object to array format
+    const supported_languages: string[] = [];
+    if (values.languages.english) supported_languages.push("en");
+    if (values.languages.sinhala) supported_languages.push("si");
+    if (values.languages.tamil) supported_languages.push("ta");
+
+    // Convert distribution medium object to array format
+    const distribution_medium: string[] = [];
+    if (values.distribution_medium.whatsapp)
+      distribution_medium.push("WHATSAPP");
+    if (values.distribution_medium.webPortal) distribution_medium.push("WEB");
+    if (values.distribution_medium.sms) distribution_medium.push("SMS");
+
+    return {
+      questionnaire_name: values.questionnaire_name,
+      supported_languages,
+      distribution_medium,
+      template: values.template,
+    };
+  };
+
+  // Handle form submission
+  const handleSubmit = (values: FormData) => {
+    const processedData = processFormData(values);
+
+    if (props.onSubmit) {
+      props.onSubmit(values);
+    }
+
+    navigate("/questionnaires/new-questionnaire-second", {
+      state: processedData,
+    });
+  };
+
+  // Templates configuration
+  const templates = [
+    { id: "template01", color: "#6366f1", label: "Template 01" },
+    { id: "template02", color: "#10b981", label: "Template 02" },
+    { id: "template03", color: "#6b7280", label: "Template 03" },
+    { id: "template04", color: "#9333ea", label: "Template 04" },
+  ];
+
+  return (
+    <Paper elevation={2} sx={{ p: 4 }}>
+      <Formik
+        initialValues={initialValues}
+        validationSchema={validationSchema}
+        onSubmit={handleSubmit}
+        validateOnMount={true}
+      >
+        {({ values, setFieldValue, resetForm, errors, touched }) => {
+          const hasLanguageError = touched.languages && errors.languages;
+          const hasMediumError =
+            touched.distribution_medium && errors.distribution_medium;
+          const hasTemplateError = touched.template && errors.template;
+
+          // Check if any required field is selected
+          const atLeastOneLanguage =
+            values.languages.english ||
+            values.languages.sinhala ||
+            values.languages.tamil;
+          const atLeastOneMedium =
+            values.distribution_medium.whatsapp ||
+            values.distribution_medium.webPortal ||
+            values.distribution_medium.sms;
+
+          // Button should be disabled until all validations pass
+          const isFormValid =
+            values.questionnaire_name && atLeastOneLanguage && atLeastOneMedium;
+
+          return (
+            <Form>
+              {/* Questionnaire Name */}
+              <Box mb={3}>
+                <Typography variant="subtitle1">Questionnaire Name</Typography>
+                <TextFieldWrapper
+                  name="questionnaire_name"
+                  placeholder="Add a brief description of your survey"
+                  size="small"
+                />
+              </Box>
+
+              {/* Language Selection */}
+              <Box mb={3}>
+                <Typography variant="subtitle1">Language</Typography>
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.languages.english}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "languages.english",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label="English"
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.languages.sinhala}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "languages.sinhala",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label="Sinhala"
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.languages.tamil}
+                            onChange={(e) =>
+                              setFieldValue("languages.tamil", e.target.checked)
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label="Tamil"
+                      />
+                    </Paper>
+                  </Grid>
+                </Grid>
+                {hasLanguageError && (
+                  <FormHelperText error>
+                    {errors.languages as string}
+                  </FormHelperText>
+                )}
+                {!atLeastOneLanguage && touched.languages && (
+                  <FormHelperText error>
+                    At least one language must be selected
+                  </FormHelperText>
+                )}
+              </Box>
+
+              {/* Distribution Medium */}
+              <Box mb={3}>
+                <Typography variant="subtitle1">Distribution Medium</Typography>
+                <Grid container spacing={2}>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.distribution_medium.whatsapp}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "distribution_medium.whatsapp",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label={
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <WhatsAppIcon sx={{ mr: 1, color: "#25D366" }} />
+                            WhatsApp
+                          </Box>
+                        }
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.distribution_medium.webPortal}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "distribution_medium.webPortal",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label={
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <LanguageIcon sx={{ mr: 1, color: "#1976d2" }} />
+                            Web Portal
+                          </Box>
+                        }
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.distribution_medium.sms}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "distribution_medium.sms",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label={
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <SmsIcon sx={{ mr: 1, color: "#9c27b0" }} />
+                            SMS
+                          </Box>
+                        }
+                      />
+                    </Paper>
+                  </Grid>
+                </Grid>
+                {hasMediumError && (
+                  <FormHelperText error>
+                    {errors.distribution_medium as string}
+                  </FormHelperText>
+                )}
+                {!atLeastOneMedium && touched.distribution_medium && (
+                  <FormHelperText error>
+                    At least one distribution medium must be selected
+                  </FormHelperText>
+                )}
+              </Box>
+
+              {/* Template Selection */}
+              <Box mb={3}>
+                <Typography variant="subtitle1">Template</Typography>
+                <Grid container spacing={6}>
+                  {templates.map((template) => (
+                    <Grid item xs={6} sm={3} key={template.id}>
+                      <Card
+                        sx={{
+                          cursor: "pointer",
+                          border:
+                            values.template === template.id
+                              ? `2px solid ${template.color}`
+                              : "1px solid #e0e0e0",
+                        }}
+                        onClick={() =>
+                          handleTemplateChange(template.id, setFieldValue)
+                        }
+                      >
+                        <CardContent sx={{ p: 1 }}>
+                          <Box
+                            sx={{
+                              height: 100,
+                              backgroundColor: template.color + "20",
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                              p: 1,
+                            }}
+                          >
+                            {/* Template preview - Lines representing form fields */}
+                            <Box
+                              sx={{
+                                height: 8,
+                                width: "80%",
+                                backgroundColor: template.color + "80",
+                                borderRadius: 1,
+                              }}
+                            />
+                            <Box
+                              sx={{
+                                height: 8,
+                                width: "90%",
+                                backgroundColor: template.color + "80",
+                                borderRadius: 1,
+                              }}
+                            />
+                            <Box
+                              sx={{
+                                height: 8,
+                                width: "70%",
+                                backgroundColor: template.color + "80",
+                                borderRadius: 1,
+                              }}
+                            />
+                            <Box
+                              sx={{
+                                height: 8,
+                                width: "85%",
+                                backgroundColor: template.color + "80",
+                                borderRadius: 1,
+                              }}
+                            />
+                          </Box>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              mt: 1,
+                            }}
+                          >
+                            <Checkbox
+                              checked={values.template === template.id}
+                              sx={{
+                                "& .MuiSvgIcon-root": { color: template.color },
+                              }}
+                              size="small"
+                            />
+                            <Typography variant="body2">
+                              {template.label}
+                            </Typography>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+                {hasTemplateError && (
+                  <FormHelperText error>{errors.template}</FormHelperText>
+                )}
+              </Box>
+
+              {/* Action Buttons */}
+              <Box
+                sx={{ display: "flex", justifyContent: "space-between", mt: 4 }}
+              >
+                <Button
+                  variant="outlined"
+                  startIcon={<RefreshIcon />}
+                  onClick={() => resetForm()}
+                  sx={{
+                    borderRadius: "5px",
+                    color: "#383737ff",
+                    borderColor: "#d1d5db",
+                    "&:hover": { borderColor: "#9ca3af", color: "#666666ff" },
+                  }}
+                >
+                  Reset Form
+                </Button>
+                <Button
+                  startIcon={<CheckCircleOutlineIcon />}
+                  variant="contained"
+                  type="submit"
+                  disabled={!isFormValid}
+                  sx={{
+                    backgroundColor: "#10b981",
+                    "&:hover": { backgroundColor: "#059669" },
+                    borderRadius: "5px",
+                    "&.Mui-disabled": {
+                      backgroundColor: "#94a3b8",
+                      color: "#f3f4f6",
+                    },
+                  }}
+                >
+                  Next
+                </Button>
+              </Box>
+            </Form>
+          );
+        }}
+      </Formik>
+    </Paper>
+  );
+};
+
+export default CreateNewQuestionnaires;

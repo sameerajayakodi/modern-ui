@@ -1,24 +1,24 @@
 import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 
+import { StyledEngineProvider } from "@mui/material";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
+import { useSelector } from "react-redux";
 import "./App.css";
+import { injectStore } from "./assets/api/interceptor";
 import Routes from "./components/Routes";
+import { NavigationProvider } from "./components/Routes/NavigationProvider";
+import { getState } from "./redux/actions/actions";
 import themes from "./themes";
+import CustomizedSnackbar from "./utils/ui-components/CustomSnackBar";
+import FileViewer from "./utils/ui-components/FileViewer";
 import ConfirmDialog from "./utils/ui-components/pop-ups/ConfirmDialog";
+import ConfirmWithCommentDialog from "./utils/ui-components/pop-ups/ConfirmWithCommentDialog";
+import CustomConfirmDialog from "./utils/ui-components/pop-ups/CustomConfirmDialog";
 import ErrorDialog from "./utils/ui-components/pop-ups/ErrorDialog";
 import SuccessDialog from "./utils/ui-components/pop-ups/SuccessDialog";
-import { useSelector } from "react-redux";
-import { StyledEngineProvider } from "@mui/material";
-import { injectStore } from "./assets/api/interceptor";
-import CustomConfirmDialog from "./utils/ui-components/pop-ups/CustomConfirmDialog";
-import ConfirmWithCommentDialog from "./utils/ui-components/pop-ups/ConfirmWithCommentDialog";
-import CustomizedSnackbar from "./utils/ui-components/CustomSnackBar";
-import { NavigationProvider } from "./components/Routes/NavigationProvider";
 import useVersionCheck from "./utils/version-check";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import FileViewer from "./utils/ui-components/FileViewer";
-import { createContext, useContext } from "react";
-import { getState } from "./redux/actions/actions";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,7 +30,11 @@ const queryClient = new QueryClient({
   },
 });
 
-export const PermissionContext = createContext<{ permission: string; token: string; rememberMe: string }>({
+export const PermissionContext = createContext<{
+  permission: string;
+  token: string;
+  rememberMe: string;
+}>({
   permission: "",
   token: "",
   rememberMe: "",
@@ -41,7 +45,9 @@ function App({ store }: any) {
   injectStore(store);
   const customization = useSelector((state: any) => state.customization);
   const authState = useSelector((state: any) => state.auth.authData);
-  const rememberMe = useSelector((state: any) => state.rememberMe.rememberMeData);
+  const rememberMe = useSelector(
+    (state: any) => state.rememberMe.rememberMeData
+  );
   const user = getState(authState);
   useVersionCheck(300000);
 
