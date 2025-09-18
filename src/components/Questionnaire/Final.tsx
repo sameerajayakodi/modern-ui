@@ -1,7 +1,7 @@
-import { Grid, Box, Avatar, Typography, GridProps } from "@mui/material";
-import MainCard from "../../utils/ui-components/MainCard";
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { Avatar, Box, Grid, GridProps, Typography } from "@mui/material";
 import { template, templateStyle } from "../../assets/api/template";
-import { title } from "process";
+import MainCard from "../../utils/ui-components/MainCard";
 
 const template1: template = {
   body: {
@@ -14,7 +14,7 @@ const template1: template = {
   },
   header: {
     enable: true,
-    design: {
+    design: {                
       style: templateStyle.Type4,
       background: {
         gradient: false,
@@ -104,7 +104,15 @@ function FinalView() {
               // flexDirection={"row-reverse"}
             >
               {/* Avatar / Image */}
-              <Grid item xs={12} sm="auto" sx={{ display: "flex", justifyContent: { xs: "center", sm: "flex-start" } }}>
+              <Grid
+                item
+                xs={12}
+                sm="auto"
+                sx={{
+                  display: "flex",
+                  justifyContent: { xs: "center", sm: "flex-start" },
+                }}
+              >
                 <Avatar
                   variant="rounded"
                   sx={{
@@ -129,7 +137,12 @@ function FinalView() {
                   <img
                     src={"/logo192.png"}
                     alt="Logo"
-                    style={{ width: "60%", height: "60%", objectFit: "contain", display: "block" }}
+                    style={{
+                      width: "60%",
+                      height: "60%",
+                      objectFit: "contain",
+                      display: "block",
+                    }}
                   />
                 </Avatar>
               </Grid>
@@ -173,7 +186,9 @@ function FinalView() {
                       },
                       fontStyle: Hsubtitle?.style[0] ? "italic" : "normal",
                       fontWeight: Hsubtitle?.style[1] ? "bold" : "regular",
-                      textDecoration: Hsubtitle?.style[2] ? "underline" : "none",
+                      textDecoration: Hsubtitle?.style[2]
+                        ? "underline"
+                        : "none",
                     }}
                   >
                     {values.header.subtitle}

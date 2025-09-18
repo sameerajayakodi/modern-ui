@@ -5,7 +5,6 @@ export const ProjectService = {
   createNewClient,
   updateClientDetails,
   getClientDetailsBy,
-
   getProjectList,
   createProject,
   updateProject,
@@ -151,7 +150,11 @@ async function getProjectDetailsById(values: { id: number }) {
   }
 }
 
-async function getTeamMembers(values: { projectId: number }, page: number, pageSize: number) {
+async function getTeamMembers(
+  values: { projectId: number },
+  page: number,
+  pageSize: number
+) {
   try {
     const data = (await api.getTeamMembers(values, page, pageSize)).data;
     // console.log("data", data);
@@ -178,7 +181,8 @@ async function getPendingAttendaceList(
   // console.log("values", values);
 
   try {
-    const data = (await api.getPendingAttendaceList(values, page, pageSize)).data;
+    const data = (await api.getPendingAttendaceList(values, page, pageSize))
+      .data;
     // console.log("data", data);
 
     return { isSuccess: true as const, data };
