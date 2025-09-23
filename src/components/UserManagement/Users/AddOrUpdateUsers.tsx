@@ -195,8 +195,8 @@ function AddOrUpdateUsers({
             mobile: Yup.string()
               .required("Mobile number is required")
               .min(9, "Mobile number is of insufficient length")
-              .max(10, "Mobile number cannot exceed 10 digits")
-              .matches(/^0?7\d{8}$/, "Use either 07xx or 7xx format"),
+              .max(11, "Mobile number cannot exceed 10 digits")
+              .matches(/^(07\d{8}|947\d{8}|7\d{8})$/, "Use either 947xx, 07xx, 7xx format"),
 
             password: Yup.string()
               .required("Password is required")

@@ -79,10 +79,10 @@ export type image = {
 };
 
 export enum templateStyle {
-  Type1 = "type 1",
-  Type2 = "type 2",
-  Type3 = "type 3",
-  Type4 = "type 4",
+  Type1 = "type1",
+  Type2 = "type2",
+  Type3 = "type3",
+  Type4 = "type4",
 }
 
 export const templateJSON = {
@@ -153,8 +153,7 @@ export const templateJSON = {
     },
     values: {
       title: "User Lifestyle & Preferences Survey",
-      subtitle:
-        "A personalized survey to know your desired technological world",
+      subtitle: "A personalized survey to know your desired technological world",
     },
   },
   questionnaire: {
@@ -286,8 +285,7 @@ export const createDefaultTemplate = (): template => ({
     },
     values: {
       title: "User Lifestyle & Preferences Survey",
-      subtitle:
-        "A personalized survey to know your desired technological world",
+      subtitle: "A personalized survey to know your desired technological world",
     },
   },
   questionnaire: {
@@ -369,9 +367,7 @@ export type TemplateWithId = template & {
 };
 
 // Helper function to check if template can be updated
-export const canUpdateTemplate = (
-  template: template
-): template is TemplateWithId => {
+export const canUpdateTemplate = (template: template): template is TemplateWithId => {
   return !!(template._id && template.name);
 };
 
