@@ -1,9 +1,13 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
 import { Box, Grid, LinearProgress } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 
 import { PeriodEnum } from "../../../assets/types/tabs";
 import EmptyResultDataGrid from "../../../utils/ui-components/EmptyResultDataGrid";
+import { getQuestionnaires } from "../../../assets/api";
+import { render } from "react-dom";
 
 function ResponseTrends(props: { period?: PeriodEnum }) {
   const [listUsers, setListUsers] = useState([]);
@@ -12,11 +16,55 @@ function ResponseTrends(props: { period?: PeriodEnum }) {
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
 
   const columns = [
-    { field: "id", headerName: "ID", width: 90, flex: 1 },
-    { field: "name", headerName: "Name", width: 150, flex: 1 },
-    { field: "age", headerName: "Age", width: 110, flex: 1 },
-    { field: "email", headerName: props.period, width: 200, flex: 1 },
+    {
+      field: "name",
+      headerName: "Name",
+      width: 400,
+      flex: 4,
+      renderCell: (params: any) => <>{params?.row.questionnaire_name}</>,
+    },
+    { field: "_id", headerName: "Questionnaire ID", width: 200, flex: 2 },
+    {
+      field: "response",
+      headerName: "Responses",
+      width: 120,
+      flex: 1,
+      renderCell: (params: any) => <>{params?.row.analytics?.total_responses || 0}</>,
+    },
+    {
+      field: "completion",
+      headerName: "Completion Rate",
+      width: 150,
+      flex: 1.5,
+      renderCell: (params: any) => (
+        <>{`${(params?.row.analytics?.completed_responses / params?.row.analytics?.total_responses) * 100 || 0}%`}</>
+      ),
+    },
+    { field: "status", headerName: "Status", width: 100, flex: 1 },
+    {
+      field: "date",
+      headerName: "Created Date",
+      width: 150,
+      flex: 1.5,
+      renderCell: (params: any) => {
+        const date = new Date(params?.row.createdAt);
+        return <>{date.toLocaleDateString()}</>;
+      },
+    },
+    { field: "action", headerName: "Action", width: 90, flex: 1 },
   ];
+
+  const questionnairesData = useQuery({
+    queryKey: ["questionnaire-responses"],
+    queryFn: () => getQuestionnaires(),
+    select: (res) => {
+      return res.data.data.questionnaires;
+    },
+  });
+
+  const { data: questionnairesList, isFetching } = questionnairesData;
+
+  console.log("questionnairesList", questionnairesList);
 
   return (
     <Grid container spacing={1}>
@@ -29,8 +77,9 @@ function ResponseTrends(props: { period?: PeriodEnum }) {
         >
           <DataGrid
             columns={columns}
-            rows={listUsers}
-            rowCount={count}
+            rows={questionnairesList || []}
+            rowCount={questionnairesList?.length || 0}
+            getRowId={(row) => row._id}
             style={{ overflow: "auto" }}
             loading={isloading}
             slots={{

@@ -1,9 +1,5 @@
 import axios from "axios";
-import {
-  getLogout,
-  getState,
-  setRedirectPath,
-} from "../../redux/actions/actions";
+import { getLogout, getState, setRedirectPath } from "../../redux/actions/actions";
 import { openErrorDialog } from "../../utils/ui-components/pop-ups/ErrorDialog";
 
 let store;
