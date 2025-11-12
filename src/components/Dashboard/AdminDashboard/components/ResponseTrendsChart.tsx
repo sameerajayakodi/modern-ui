@@ -1,9 +1,9 @@
 import {
   Box,
+  Button,
+  ButtonGroup,
   Card,
   CardContent,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from "@mui/material";
 import { LineChart, lineElementClasses } from "@mui/x-charts/LineChart";
@@ -26,6 +26,10 @@ interface ResponseTrendsChartProps {
 
 function ResponseTrendsChart({ chartData }: ResponseTrendsChartProps) {
   const [period, setPeriod] = useState("monthly");
+
+  const handlePeriodChange = (value: string) => {
+    setPeriod(value);
+  };
 
   // Transform data for MUI LineChart with area styling
   const series = chartData.series.map((s) => ({
@@ -55,32 +59,35 @@ function ResponseTrendsChart({ chartData }: ResponseTrendsChartProps) {
               Monthly response volume over time
             </Typography>
           </Box>
-          <ToggleButtonGroup
-            value={period}
-            exclusive
-            onChange={(e, newPeriod) => newPeriod && setPeriod(newPeriod)}
-            size="small"
-            sx={{
-              "& .MuiToggleButton-root": {
-                color: "#666",
-                borderColor: "#e0e0e0",
-                "&.Mui-selected": {
-                  backgroundColor: "#8a38f5",
-                  color: "white",
+          <ButtonGroup variant="outlined" size="small">
+            {(
+              [
+                { label: "Weekly", value: "weekly" },
+                { label: "Monthly", value: "monthly" },
+                { label: "Yearly", value: "yearly" },
+              ] as const
+            ).map((option) => (
+              <Button
+                key={option.value}
+                onClick={() => handlePeriodChange(option.value)}
+                sx={{
+                  textTransform: "none",
+                  borderColor: period === option.value ? "#8a38f5" : "#e0e0e0",
+                  color: period === option.value ? "#fff" : "text.primary",
+                  backgroundColor:
+                    period === option.value ? "#8a38f5" : "transparent",
                   "&:hover": {
-                    backgroundColor: "#7c2fd6",
+                    borderColor:
+                      period === option.value ? "#7c2fd6" : "#e0e0e0",
+                    backgroundColor:
+                      period === option.value ? "#7c2fd6" : "#f5f5f5",
                   },
-                },
-                "&:hover": {
-                  backgroundColor: "#f5f5f5",
-                },
-              },
-            }}
-          >
-            <ToggleButton value="weekly">Weekly</ToggleButton>
-            <ToggleButton value="monthly">Monthly</ToggleButton>
-            <ToggleButton value="yearly">Yearly</ToggleButton>
-          </ToggleButtonGroup>
+                }}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </ButtonGroup>
         </Box>
 
         <Box sx={{ width: "100%", height: 300 }}>
