@@ -11,7 +11,7 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { template, templateStyle } from "../../../assets/api/template";
-import site_landing_light from "../../../assets/images/zmessanger_light_logo.png";
+import site_landing_light from "../../../assets/images/zm_light_logo.png";
 import site_landing_dark from "../../../assets/images/zmessenger_dark_logo.png";
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import DesktopWindowsOutlinedIcon from "@mui/icons-material/DesktopWindowsOutlined";
@@ -357,12 +357,21 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                       <Box
                         component="img"
                         src={
-                          templateData.header.design.logo?.src ||
-                          (theme.palette.mode === "light"
+                          templateData.header.design.logo?.src &&
+                          templateData.header.design.logo.src.trim() !== ""
+                            ? templateData.header.design.logo.src
+                            : theme.palette.mode === "light"
                             ? site_landing_light
-                            : site_landing_dark)
+                            : site_landing_dark
                         }
                         alt="Logo"
+                        onError={(e: any) => {
+                          e.target.onerror = null;
+                          e.target.src =
+                            theme.palette.mode === "light"
+                              ? site_landing_light
+                              : site_landing_dark;
+                        }}
                         sx={{
                           width:
                             viewMode === "mobile"
@@ -781,12 +790,21 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                   <Box
                     component="img"
                     src={
-                      templateData.footer.design.logo?.src ||
-                      (theme.palette.mode === "light"
+                      templateData.footer.design.logo?.src &&
+                      templateData.footer.design.logo.src.trim() !== ""
+                        ? templateData.footer.design.logo.src
+                        : theme.palette.mode === "light"
                         ? site_landing_light
-                        : site_landing_dark)
+                        : site_landing_dark
                     }
                     alt="Footer Logo"
+                    onError={(e: any) => {
+                      e.target.onerror = null;
+                      e.target.src =
+                        theme.palette.mode === "light"
+                          ? site_landing_light
+                          : site_landing_dark;
+                    }}
                     sx={{
                       width:
                         viewMode === "mobile"
