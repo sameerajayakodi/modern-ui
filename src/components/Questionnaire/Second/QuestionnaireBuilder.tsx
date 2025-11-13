@@ -194,9 +194,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     ),
     description: Yup.object().shape(
       supportedLanguages.reduce((schema, lang) => {
-        schema[lang] = Yup.string().required(
-          `${LANGUAGE_DISPLAY_NAMES[lang]} description is required`
-        );
+        schema[lang] = Yup.string();
         return schema;
       }, {} as Record<Language, Yup.StringSchema>)
     ),
@@ -232,13 +230,9 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           (acc, lang) => ({ ...acc, [lang]: true }),
           {}
         ),
-        description: supportedLanguages.reduce(
-          (acc, lang) => ({ ...acc, [lang]: true }),
-          {}
-        ),
       });
       const firstErrorLang = supportedLanguages.find(
-        (lang) => errors.survey_title?.[lang] || errors.description?.[lang]
+        (lang) => errors.survey_title?.[lang]
       );
       if (firstErrorLang) {
         setActiveLanguage(firstErrorLang);
