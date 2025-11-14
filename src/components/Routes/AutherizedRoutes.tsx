@@ -16,6 +16,7 @@ const LocationList = Loadable(lazy(() => import("../LocationManagement/Messaging
 const UnauthorizedAccess = Loadable(lazy(() => import("../../utils/ui-components/UnauthorizedAccess")));
 const DashBoard = Loadable(lazy(() => import("../Dashboard/AdminDashboard/index")));
 const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
+const QuestionnaireDetail = Loadable(lazy(() => import("../Reports/questionnaire-detail")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
 const QuizTemplate = Loadable(lazy(() => import("../Questionnaire/QuizTemplate/QuizTemplate")));
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
@@ -32,6 +33,10 @@ function AuthorizedRoutes() {
     {
       path: "reports/home",
       element: <ViewReports />,
+    },
+    {
+      path: "reports/questionnaire-detail",
+      element: <QuestionnaireDetail />,
     },
     {
       path: "questionnaires/new-questionnaire",

@@ -1,29 +1,27 @@
+import { Box, Grid } from "@mui/material";
 import { useEffect } from "react";
-import { gridSpacing } from "../../../store/constants";
-import { Grid, Typography } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import { getTimeWelcome } from "../../../utils/utils";
-import { getState, SET_BREADCRUMBS, SET_PAGEHEADER } from "../../../redux/actions/actions";
-import { connect } from "react-redux";
-
-import { useDispatch } from "react-redux";
-import SummaryCard from "../summary-card";
-import CustomerEngagementChart from "../customer-engagement-chart";
-// import { useQuery } from "@tanstack/react-query";
+import { connect, useDispatch } from "react-redux";
+import {
+  getState,
+  SET_BREADCRUMBS,
+  SET_PAGEHEADER,
+} from "../../../redux/actions/actions";
+import {
+  DonutChart,
+  QuestionnaireTable,
+  ResponseTrendsChart,
+  SummaryCard,
+} from "./components";
+import {
+  chartData,
+  donutData,
+  summaryData,
+  tableData,
+} from "./data/dashboardData";
 
 function Dashboard(props: any) {
-  const { auth, access } = props;
-
-  const theme: any = useTheme();
+  const { auth } = props;
   const dispatch = useDispatch();
-
-  // const listCounts = useQuery({
-  //   queryKey: ["dashboardCount", dayjs().startOf("day").toISOString(), true],
-  //   queryFn: () => countUsersByAttendance({ date: dayjs().startOf("day").toISOString(), calculateCounts: true }),
-  //   enabled: true,
-  //   // placeholderData: false,
-  //   // staleTime: 1000 * 60 * 5,
-  // });
 
   useEffect(() => {
     dispatch({
@@ -34,64 +32,33 @@ function Dashboard(props: any) {
       type: SET_PAGEHEADER,
       payload: "Analytics Dashboard",
     });
-  }, []);
+  }, [dispatch]);
 
   return (
-    <Grid container rowSpacing={gridSpacing} columnSpacing={1}>
-      <Grid item textAlign="end" md={12} xs={5}>
-        <Typography color={theme.palette.info.main} variant="h4" gutterBottom>
-          {getTimeWelcome()}
-        </Typography>
-        {auth?.user && (
-          <Typography color="primary" variant="h3" gutterBottom>
-            <b>Hi {auth?.user?.first_name}</b>
-          </Typography>
-        )}
-      </Grid>
-      {/* {access[0] === "1" && ( */}
-      {/* <Grid item md={12} sm={12} xs={12} bgcolor="green">
-        <CheckInDashboard />
-      </Grid> */}
-      <Grid container item md={12} sm={12} xs={12} justifyContent="start" direction={"row"} columnSpacing={4} mx={2}>
-        <Grid item>
-          <SummaryCard
-            color={"green"}
-            title={"Total Questionaires"}
-            onClick={function (...args: any[]) {
-              throw new Error("Function not implemented.");
-            }}
-            value={100}
-            selected={false}
-            isLoading={false}
-            OptionIcon={""}
-            sx={undefined}
-            trend={"up"}
-            diff={10}
-          />
-        </Grid>
-        <Grid item>
-          <SummaryCard
-            color={"purple"}
-            title={"Total Sales"}
-            onClick={function (...args: any[]) {
-              throw new Error("Function not implemented.");
-            }}
-            value={2706}
-            selected={false}
-            isLoading={false}
-            OptionIcon={""}
-            sx={undefined}
-            trend={"down"}
-            diff={5}
-          />
-        </Grid>
-      </Grid>
+    <Box sx={{ p: 3 }}>
+      <Grid container spacing={3}>
+        {/* Summary Cards */}
+        {summaryData.map((card, index) => (
+          <Grid item xs={12} sm={6} md={3} key={index}>
+            <SummaryCard {...card} />
+          </Grid>
+        ))}
 
-      <Grid item xs={6} mx={6}>
-        <CustomerEngagementChart isLoading={false} />
+        {/* Charts Section */}
+        <Grid item xs={12} md={8}>
+          <ResponseTrendsChart chartData={chartData} />
+        </Grid>
+
+        <Grid item xs={12} md={4}>
+          <DonutChart donutData={donutData} />
+        </Grid>
+
+        {/* Table Section */}
+        <Grid item xs={12}>
+          <QuestionnaireTable tableData={tableData} />
+        </Grid>
       </Grid>
-      {/* )} */}
-    </Grid>
+    </Box>
   );
 }
 
