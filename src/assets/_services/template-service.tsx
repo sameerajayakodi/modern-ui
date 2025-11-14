@@ -15,6 +15,7 @@ interface TemplateApiResponse {
   data: Array<{
     _id: string;
     name: string;
+    primary_color?: string;
     body: {
       design: {
         background: {
@@ -117,6 +118,13 @@ interface TemplateApiResponse {
 
 //! Function to transform API response to template format
 const transformApiTemplateToTemplate = (apiTemplate: any): template => {
+  console.log(
+    "Transforming API template:",
+    apiTemplate._id,
+    "primary_color:",
+    apiTemplate.primary_color
+  ); // Debug log
+
   // Create base body structure (always present in API response)
   const body = {
     design: {
@@ -225,9 +233,8 @@ const transformApiTemplateToTemplate = (apiTemplate: any): template => {
     questionnaire,
     name: apiTemplate.name,
     _id: apiTemplate._id,
-  };
-
-  // Only add header if it exists in API response
+    primary_color: apiTemplate.primary_color, // Add primary_color from API
+  }; // Only add header if it exists in API response
   if (apiTemplate.header) {
     result.header = {
       enable: apiTemplate.header.enable,
@@ -309,6 +316,7 @@ const transformApiTemplateToTemplate = (apiTemplate: any): template => {
 const transformTemplateToApiFormat = (templateData: template) => {
   const apiTemplate: any = {
     name: templateData.name,
+    primary_color: templateData.primary_color, // Include primary_color for API
     body: {
       design: {
         background: {
@@ -433,8 +441,12 @@ async function getTemplates() {
     const response = await api.getTemplates();
     const apiResponse: TemplateApiResponse = response.data;
 
+    console.log("Raw API response:", apiResponse); // Debug log
+
     if (apiResponse.status === "success" && apiResponse.data) {
+      console.log("API templates data:", apiResponse.data); // Debug log
       const templates = apiResponse.data.map(transformApiTemplateToTemplate);
+      console.log("Transformed templates:", templates); // Debug log
       return {
         isSuccess: true,
         data: templates,

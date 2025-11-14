@@ -223,9 +223,14 @@ const QuizTemplateEditor: React.FC = () => {
       const result = await TemplateService.getTemplates();
 
       if (result.isSuccess && result.data) {
+        console.log("Loaded templates:", result.data); // Debug log
         setTemplates(result.data);
         // Only set the first template as default on initial load
         if (result.data.length > 0 && isInitialLoad) {
+          console.log(
+            "Setting initial template with primary_color:",
+            result.data[0].primary_color
+          ); // Debug log
           setTemplateData(result.data[0]);
         }
         setError(null); // Clear any previous errors
@@ -1062,6 +1067,11 @@ const QuizTemplateEditor: React.FC = () => {
       return;
     }
 
+    console.log(
+      "Saving template with primary_color:",
+      templateData.primary_color
+    ); // Debug log
+
     setLoading(true);
     setError(null);
 
@@ -1083,8 +1093,12 @@ const QuizTemplateEditor: React.FC = () => {
             ...templateData,
           };
           setTemplates(updatedTemplates);
+          console.log(
+            "Updated local templates array:",
+            updatedTemplates[index]
+          ); // Debug log
         }
-        
+
         openSnackBar("Template saved successfully.", "success", 3000);
       } else {
         openSnackBar("Failed to save template.", "error", 5000);
@@ -1252,10 +1266,47 @@ const QuizTemplateEditor: React.FC = () => {
             {/* Colors Tab */}
             <TabPanel value={activeTab} index={1}>
               <Typography variant="h6" gutterBottom>
+                Color Settings
+              </Typography>
+
+              {/* Primary Color Section */}
+              <Accordion defaultExpanded>
+                <AccordionSummary expandIcon={<ExpandMore />}>
+                  <Typography>
+                    Primary Color
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Box sx={{ mb: 2 }}>
+                    {/* <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 1 }}
+                    >
+                      This color will be used for question numbers, question
+                      card borders, and selected radio/checkbox options
+                    </Typography> */}
+                    
+                    <FormikColorPicker
+                      label="Primary Color"
+                      value={templateData.primary_color || "#6366f1"}
+                      onChange={(newColor) => {
+                        console.log("Primary color changed to:", newColor); // Debug log
+                        setTemplateData((prev) => ({
+                          ...prev,
+                          primary_color: newColor,
+                        }));
+                      }}
+                    />
+                  </Box>
+                </AccordionDetails>
+              </Accordion>
+
+              <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
                 Background Color Settings
               </Typography>
 
-              <Accordion defaultExpanded>
+              <Accordion>
                 <AccordionSummary expandIcon={<ExpandMore />}>
                   <Typography>Header Background</Typography>
                 </AccordionSummary>

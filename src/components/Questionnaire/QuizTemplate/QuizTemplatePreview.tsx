@@ -11,8 +11,8 @@ import {
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { template, templateStyle } from "../../../assets/api/template";
-import site_landing_light from "../../../assets/images/zm_light_logo.png";
-import site_landing_dark from "../../../assets/images/zmessenger_dark_logo.png";
+import site_landing_light from "../../../assets/images/adgree.png";
+import site_landing_dark from "../../../assets/images/adgree.png";
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import DesktopWindowsOutlinedIcon from "@mui/icons-material/DesktopWindowsOutlined";
 
@@ -90,14 +90,16 @@ const PreviewContainer = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
   }),
 }));
 
-const QuestionCard = styled(Box)<{ viewMode: string }>(
-  ({ theme, viewMode }) => ({
+const QuestionCard = styled(Box)<{ viewMode: string; primaryColor?: string }>(
+  ({ theme, viewMode, primaryColor }) => ({
     backgroundColor: alpha("#fff", 0.8),
     padding: viewMode === "mobile" ? "12px" : "24px",
     borderRadius: "8px",
     marginBottom: viewMode === "mobile" ? "8px" : "16px",
-    borderLeft: `4px solid ${theme.palette.primary.main} !important`,
-    border: `1px solid ${theme.palette.primary.main}`,
+    borderLeft: `4px solid ${
+      primaryColor || theme.palette.primary.main
+    } !important`,
+    border: `1px solid ${primaryColor || theme.palette.primary.main}`,
     transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
     "&:hover": {
       boxShadow:
@@ -109,11 +111,11 @@ const QuestionCard = styled(Box)<{ viewMode: string }>(
   })
 );
 
-const QuestionNumber = styled(Box)<{ viewMode: string }>(
-  ({ theme, viewMode }) => ({
+const QuestionNumber = styled(Box)<{ viewMode: string; primaryColor?: string }>(
+  ({ theme, viewMode, primaryColor }) => ({
     width: viewMode === "mobile" ? "24px" : "30px",
     height: viewMode === "mobile" ? "24px" : "30px",
-    backgroundColor: theme.palette.primary.main,
+    backgroundColor: primaryColor || theme.palette.primary.main,
     borderRadius: "50%",
     display: "flex",
     alignItems: "center",
@@ -137,6 +139,12 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
 }) => {
   const theme = useTheme();
   const [viewMode, setViewMode] = useState<ViewMode>("web");
+
+  // Debug log to check primary_color
+  console.log(
+    "QuizTemplatePreview - primary_color:",
+    templateData.primary_color
+  );
 
   const handleViewModeChange = (
     event: React.MouseEvent<HTMLElement>,
@@ -509,7 +517,11 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
               {templateData.body.values?.questions
                 ?.slice(0, 2)
                 .map((questionData, index) => (
-                  <QuestionCard key={questionData.id} viewMode={viewMode}>
+                  <QuestionCard
+                    key={questionData.id}
+                    viewMode={viewMode}
+                    primaryColor={templateData.primary_color}
+                  >
                     {/* Question Header with Number and Text */}
                     <Box
                       sx={{
@@ -520,7 +532,10 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                       }}
                     >
                       {/* Question Number Circle */}
-                      <QuestionNumber viewMode={viewMode}>
+                      <QuestionNumber
+                        viewMode={viewMode}
+                        primaryColor={templateData.primary_color}
+                      >
                         {index + 1}
                       </QuestionNumber>
 
@@ -689,7 +704,9 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                                 },
                                 ...(optionIndex === 0 && {
                                   backgroundColor: "#F8FAFC",
-                                  borderColor: theme.palette.primary.main,
+                                  borderColor:
+                                    templateData.primary_color ||
+                                    theme.palette.primary.main,
                                 }),
                               }}
                             >
@@ -705,11 +722,13 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                                   mr: viewMode === "mobile" ? 1.5 : 2.5,
                                   backgroundColor:
                                     optionIndex === 0
-                                      ? theme.palette.primary.main
+                                      ? templateData.primary_color ||
+                                        theme.palette.primary.main
                                       : "transparent",
                                   borderColor:
                                     optionIndex === 0
-                                      ? theme.palette.primary.main
+                                      ? templateData.primary_color ||
+                                        theme.palette.primary.main
                                       : "#D1D5DB",
                                   display: "flex",
                                   alignItems: "center",

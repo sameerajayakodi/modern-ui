@@ -1,5 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { alpha, Avatar, Box, Grid, GridProps, LinearProgress, Typography } from "@mui/material";
+import {
+  alpha,
+  Avatar,
+  Box,
+  Grid,
+  GridProps,
+  LinearProgress,
+  Typography,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { template, templateStyle } from "../../assets/api/template";
 import MainCard from "../../utils/ui-components/MainCard";
@@ -576,7 +584,9 @@ function FinalView() {
                       },
                       fontStyle: Hsubtitle?.style[0] ? "italic" : "normal",
                       fontWeight: Hsubtitle?.style[1] ? "bold" : "regular",
-                      textDecoration: Hsubtitle?.style[2] ? "underline" : "none",
+                      textDecoration: Hsubtitle?.style[2]
+                        ? "underline"
+                        : "none",
                     }}
                   >
                     {values.header.subtitle}
@@ -588,33 +598,63 @@ function FinalView() {
           {/* Questionnaire */}
           <Grid container spacing={2} sx={{ mt: 2, mb: 4 }}>
             <Grid item xs={12} rowSpacing={2}>
-              <Formik initialValues={{}} onSubmit={(values) => console.log(values)}>
+              <Formik
+                initialValues={{}}
+                onSubmit={(values) => console.log(values)}
+              >
                 <Form>
                   {questionnaireSample.data.questions
                     .sort((a, b) => a.order_index - b.order_index)
                     .map((q) => {
                       return (
-                        <QuestionCard key={q._id}>
-                          <Grid container item columnGap={{ xs: 2, md: 4 }} wrap="nowrap">
+                        <QuestionCard
+                          key={q._id}
+                          primaryColor={template?.primary_color}
+                        >
+                          <Grid
+                            container
+                            item
+                            columnGap={{ xs: 2, md: 4 }}
+                            wrap="nowrap"
+                          >
                             <Grid item>
-                              <QuestionNumber>
-                                <p style={{ color: "#ffffff" }}>{q.order_index}</p>
+                              <QuestionNumber
+                                primaryColor={template?.primary_color}
+                              >
+                                <p style={{ color: "#ffffff" }}>
+                                  {q.order_index}
+                                </p>
                               </QuestionNumber>
                             </Grid>
                             <Grid item>
                               {q.question_text && (
-                                <Typography sx={{ ...generateTextStyle(Qquestion) }}>
-                                  {supported_languages.map((l) => q.question_text[l]).join(" / ")}
+                                <Typography
+                                  sx={{ ...generateTextStyle(Qquestion) }}
+                                >
+                                  {supported_languages
+                                    .map((l) => q.question_text[l])
+                                    .join(" / ")}
                                 </Typography>
                               )}
                               {q.question_subtext && (
-                                <Typography sx={{ ...generateTextStyle(Qsubtext) }}>
-                                  {supported_languages.map((l) => q.question_subtext[l]).join(" / ")}
+                                <Typography
+                                  sx={{ ...generateTextStyle(Qsubtext) }}
+                                >
+                                  {supported_languages
+                                    .map((l) => q.question_subtext[l])
+                                    .join(" / ")}
                                 </Typography>
                               )}
                             </Grid>
                           </Grid>
-                          <Grid container item columnGap={{ sx: 2, md: 4 }} rowGap={1} pl={{ xs: 5, md: 8 }} mt={1}>
+                          <Grid
+                            container
+                            item
+                            columnGap={{ sx: 2, md: 4 }}
+                            rowGap={1}
+                            pl={{ xs: 5, md: 8 }}
+                            mt={1}
+                          >
                             {/* Render Input according to Question Type */}
                             {renderInputByType(q, supported_languages)}
                           </Grid>
@@ -642,7 +682,14 @@ function FinalView() {
             minHeight: { xs: "120px", sm: "100px" },
           }}
         >
-          <Grid item container direction={"row"} justifyContent={"space-between"} spacing={2} sx={{ height: "100%" }}>
+          <Grid
+            item
+            container
+            direction={"row"}
+            justifyContent={"space-between"}
+            spacing={2}
+            sx={{ height: "100%" }}
+          >
             {/* Company Logo - Left */}
             <Grid
               item
@@ -716,7 +763,13 @@ function FinalView() {
           </Grid>
           {/* Copyright Text - Bottom Center */}
           <Grid item xs={12}>
-            <Box sx={{ display: "flex", justifyContent: "center", mt: { xs: 1, sm: 2 } }}>
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "center",
+                mt: { xs: 1, sm: 2 },
+              }}
+            >
               <Typography
                 variant="body2"
                 sx={{
@@ -729,7 +782,8 @@ function FinalView() {
                   textDecoration: Fcompany?.style?.[2] ? "underline" : "none",
                 }}
               >
-                {template?.footer?.values?.companyText || "© 2023 Company Name. All rights reserved."}
+                {template?.footer?.values?.companyText ||
+                  "© 2023 Company Name. All rights reserved."}
               </Typography>
             </Box>
           </Grid>
@@ -782,11 +836,16 @@ const QuestionCard = ({ children, ...props }: any) => (
       padding: { xs: "12px", md: "24px" }, // responsive padding
       borderRadius: "8px",
       marginBottom: { xs: "8px", md: "16px" }, // responsive margin
-      borderLeft: (theme) => `4px solid ${theme.palette.primary.main} !important`,
-      border: (theme) => `1px solid ${theme.palette.primary.main}`,
+      borderLeft: (theme) =>
+        `4px solid ${
+          props.primaryColor || theme.palette.primary.main
+        } !important`,
+      border: (theme) =>
+        `1px solid ${props.primaryColor || theme.palette.primary.main}`,
       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       "&:hover": {
-        boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+        boxShadow:
+          "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
         transform: "translateY(-1px)",
         borderColor: "#C4B5FD",
       },
@@ -798,12 +857,12 @@ const QuestionCard = ({ children, ...props }: any) => (
   </Box>
 );
 
-const QuestionNumber = ({ children, ...props }: any) => (
+const QuestionNumber = ({ children, primaryColor, ...props }: any) => (
   <Box
     sx={{
       width: { xs: "24px", md: "30px" }, // responsive width
       height: { xs: "24px", md: "30px" }, // responsive height
-      backgroundColor: "primary.main",
+      backgroundColor: primaryColor || "primary.main",
       borderRadius: "50%",
       display: "flex",
       alignItems: "center",
@@ -843,12 +902,18 @@ function renderInputByType(q: any, supported_languages: string[]) {
     case "NUMBER":
       return (
         <Grid item xs={12}>
-          <TextFieldWrapper name={q.question_identifier} type="number"></TextFieldWrapper>
+          <TextFieldWrapper
+            name={q.question_identifier}
+            type="number"
+          ></TextFieldWrapper>
         </Grid>
       );
     case "RADIO":
       const radioOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.value,
+        };
       });
       return (
         <RadioGroupWrapper
@@ -860,7 +925,10 @@ function renderInputByType(q: any, supported_languages: string[]) {
       );
     case "DROPDOWN":
       const dropdownOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.value,
+        };
       });
       return (
         <Grid item minWidth={100}>
@@ -873,11 +941,17 @@ function renderInputByType(q: any, supported_languages: string[]) {
       );
     case "CHECKBOX":
       const checkboxOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.value,
+        };
       });
       return (
         <Grid item xs={12}>
-          <ListCheckboxGroup name={q.question_identifier} checkboxGroup={checkboxOptions} />
+          <ListCheckboxGroup
+            name={q.question_identifier}
+            checkboxGroup={checkboxOptions}
+          />
         </Grid>
       );
   }
