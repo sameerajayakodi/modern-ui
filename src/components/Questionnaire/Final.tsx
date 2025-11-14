@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { alpha, Avatar, Box, Grid, GridProps, LinearProgress, Typography } from "@mui/material";
+import { alpha, Avatar, Box, Button, Grid, GridProps, LinearProgress, Typography, useTheme } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { template, templateStyle } from "../../assets/api/template";
 import MainCard from "../../utils/ui-components/MainCard";
-import { useQuery } from "@tanstack/react-query";
-import { getTemplateById } from "../../assets/api";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useParams } from "react-router-dom";
+import { getQuestionnaireById, getTemplateById, submitWebResponse } from "../../assets/api";
 import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
 import RadioGroupWrapper from "../../utils/ui-components/FormsUI/RadioGroup";
 import { Form, Formik } from "formik";
@@ -23,6 +24,7 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import SmsIcon from "@mui/icons-material/Sms";
 import EmailIcon from "@mui/icons-material/Email";
 import CallIcon from "@mui/icons-material/Call";
+import DatePickerWrapper from "../../utils/ui-components/FormsUI/DatePicker";
 
 const questionnaireSample = {
   status: "success",
@@ -423,17 +425,33 @@ const values = {
 };
 
 function FinalView() {
-  const templateId = "68c29669868c9c2693fb91a2"; // Example template ID
+  const theme: any = useTheme();
 
-  const templateData = useQuery({
-    queryKey: ["get-template"],
-    queryFn: () => getTemplateById(templateId),
+  const { questionnaireId } = useParams<{ questionnaireId: string }>(); // Get from URL path
+  console.log(questionnaireId);
+  // const templateId = "68c29669868c9c2693fb91a2"; // Example template ID
+
+  // const templateData = useQuery({
+  //   queryKey: ["get-template"],
+  //   queryFn: () => getTemplateById(templateId),
+  //   select: (res) => res.data.data,
+  // });
+
+  const webQuestionnaire = useQuery({
+    queryKey: ["get-web-questionnaire"],
+    queryFn: () => getQuestionnaireById(questionnaireId || ""),
     select: (res) => res.data.data,
   });
 
-  const { data: template, isFetching } = templateData;
+  const { data: questionnaire, isFetching } = webQuestionnaire;
+  const template = questionnaire?.template_id;
+  const supported_languages = questionnaire?.supported_languages || [];
 
-  const { supported_languages } = questionnaireSample.data;
+  // const { data: template, isFetching } = templateData;
+  // const { supported_languages } = questionnaireSample.data;
+
+  // Primary color
+  const primaryColor = template?.primary_color;
 
   // Body styling
   const Bimage = null;
@@ -457,7 +475,39 @@ function FinalView() {
   const Flogo = template?.footer?.design?.logo || null;
   const Fcompany = template?.footer?.design?.company || null;
   const Fvalues = questionnaireSample.data.template_id?.footer?.values || null;
-  console.log(Fvalues);
+
+  const submitWebResponseMutation = useMutation({
+    mutationFn: (values: { response_id: string; formData: any }) =>
+      submitWebResponse(values.response_id, values.formData),
+  });
+
+  const handleSubmit = (values: any) => {
+    // Get session_id from query params, localStorage, or questionnaire data
+    const session_id = questionnaire?._id; // Replace with actual session ID source
+
+    // Transform values object into answers array
+    const answers = Object.entries(values).map(([question_identifier, answer]) => ({
+      question_identifier,
+      answer: typeof answer === "object" && Array.isArray(answer) ? answer.join(",") : answer?.toString(),
+    }));
+
+    const formData = {
+      answers: answers,
+    };
+
+    const data = {
+      response_id: "6916f27b5dbe3deb3a0b6a72",
+      formData,
+    };
+
+    submitWebResponseMutation.mutate(data, {
+      onSuccess: (res) => {
+        if (res.status === 200) {
+          console.log("Response submitted successfully:", res.data);
+        }
+      },
+    });
+  };
 
   return isFetching ? (
     <LinearProgress />
@@ -588,16 +638,17 @@ function FinalView() {
           {/* Questionnaire */}
           <Grid container spacing={2} sx={{ mt: 2, mb: 4 }}>
             <Grid item xs={12} rowSpacing={2}>
-              <Formik initialValues={{}} onSubmit={(values) => console.log(values)}>
+              <Formik initialValues={{}} onSubmit={(values: any) => handleSubmit(values)}>
                 <Form>
-                  {questionnaireSample.data.questions
+                  {questionnaire.questions
                     .sort((a, b) => a.order_index - b.order_index)
                     .map((q) => {
+                      console.log(primaryColor);
                       return (
-                        <QuestionCard key={q._id}>
+                        <QuestionCard key={q._id} primaryColor={primaryColor}>
                           <Grid container item columnGap={{ xs: 2, md: 4 }} wrap="nowrap">
                             <Grid item>
-                              <QuestionNumber>
+                              <QuestionNumber primaryColor={primaryColor}>
                                 <p style={{ color: "#ffffff" }}>{q.order_index}</p>
                               </QuestionNumber>
                             </Grid>
@@ -616,11 +667,20 @@ function FinalView() {
                           </Grid>
                           <Grid container item columnGap={{ sx: 2, md: 4 }} rowGap={1} pl={{ xs: 5, md: 8 }} mt={1}>
                             {/* Render Input according to Question Type */}
-                            {renderInputByType(q, supported_languages)}
+                            {renderInputByType(q, supported_languages, primaryColor)}
                           </Grid>
                         </QuestionCard>
                       );
                     })}
+                  <Button
+                    color="primary"
+                    variant="contained"
+                    type="submit"
+                    sx={{ ...theme.typography.button }}
+                    size="medium"
+                  >
+                    Submit
+                  </Button>
                 </Form>
               </Formik>
             </Grid>
@@ -774,7 +834,7 @@ const HeaderPresets: Record<string, Partial<GridProps>> = {
   },
 };
 
-const QuestionCard = ({ children, ...props }: any) => (
+const QuestionCard = ({ children, primaryColor, ...props }: any) => (
   <Box
     sx={{
       width: "100%",
@@ -782,13 +842,13 @@ const QuestionCard = ({ children, ...props }: any) => (
       padding: { xs: "12px", md: "24px" }, // responsive padding
       borderRadius: "8px",
       marginBottom: { xs: "8px", md: "16px" }, // responsive margin
-      borderLeft: (theme) => `4px solid ${theme.palette.primary.main} !important`,
-      border: (theme) => `1px solid ${theme.palette.primary.main}`,
+      borderLeft: (theme) => `4px solid ${primaryColor || "#C4B5FD"} !important`,
+      border: (theme) => `1px solid ${primaryColor || "#C4B5FD"}`,
       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       "&:hover": {
         boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
         transform: "translateY(-1px)",
-        borderColor: "#C4B5FD",
+        borderColor: primaryColor || "#C4B5FD",
       },
       fontSize: { xs: "14px", md: "16px" }, // responsive font size
     }}
@@ -798,12 +858,12 @@ const QuestionCard = ({ children, ...props }: any) => (
   </Box>
 );
 
-const QuestionNumber = ({ children, ...props }: any) => (
+const QuestionNumber = ({ children, primaryColor, ...props }: any) => (
   <Box
     sx={{
       width: { xs: "24px", md: "30px" }, // responsive width
       height: { xs: "24px", md: "30px" }, // responsive height
-      backgroundColor: "primary.main",
+      backgroundColor: primaryColor || "primary.main",
       borderRadius: "50%",
       display: "flex",
       alignItems: "center",
@@ -832,23 +892,44 @@ const generateTextStyle = (wording: any) => {
   };
 };
 
-function renderInputByType(q: any, supported_languages: string[]) {
+function renderInputByType(q: any, supported_languages: string[], primaryColor?: string) {
   switch (q.question_type) {
     case "TEXT_FIELD":
       return (
         <Grid item xs={12}>
-          <TextFieldWrapper name={q.question_identifier}></TextFieldWrapper>
+          <TextFieldWrapper
+            name={q.question_identifier}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                "&.Mui-focused fieldset": {
+                  borderColor: `${primaryColor} !important`,
+                  borderWidth: "2px !important",
+                },
+              },
+            }}
+          ></TextFieldWrapper>
         </Grid>
       );
     case "NUMBER":
       return (
         <Grid item xs={12}>
-          <TextFieldWrapper name={q.question_identifier} type="number"></TextFieldWrapper>
+          <TextFieldWrapper
+            name={q.question_identifier}
+            type="number"
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                "&.Mui-focused fieldset": {
+                  borderColor: `${primaryColor} !important`,
+                  borderWidth: "2px !important",
+                },
+              },
+            }}
+          ></TextFieldWrapper>
         </Grid>
       );
     case "RADIO":
       const radioOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
       });
       return (
         <RadioGroupWrapper
@@ -856,11 +937,12 @@ function renderInputByType(q: any, supported_languages: string[]) {
           label=""
           disabled={false}
           radioGroup={radioOptions}
+          primaryColor={primaryColor}
         ></RadioGroupWrapper>
       );
     case "DROPDOWN":
       const dropdownOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
       });
       return (
         <Grid item minWidth={100}>
@@ -868,16 +950,43 @@ function renderInputByType(q: any, supported_languages: string[]) {
             name={q.question_identifier}
             options={dropdownOptions}
             customHandleChange={() => {}}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                "&.Mui-focused fieldset": {
+                  borderColor: `${primaryColor} !important`,
+                  borderWidth: "2px !important",
+                },
+              },
+            }}
           ></SelectWrapper>
         </Grid>
       );
     case "CHECKBOX":
       const checkboxOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
       });
       return (
         <Grid item xs={12}>
-          <ListCheckboxGroup name={q.question_identifier} checkboxGroup={checkboxOptions} />
+          <ListCheckboxGroup name={q.question_identifier} checkboxGroup={checkboxOptions} primaryColor={primaryColor} />
+        </Grid>
+      );
+    case "CONSENT":
+      const consentOptions = q.options.map((opt) => {
+        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+      });
+      return (
+        <RadioGroupWrapper
+          name={q.question_identifier}
+          label=""
+          disabled={false}
+          radioGroup={consentOptions}
+          primaryColor={primaryColor}
+        ></RadioGroupWrapper>
+      );
+    case "DATE_PICKER":
+      return (
+        <Grid item md={3}>
+          <DatePickerWrapper label="" name={q.question_identifier} primaryColor={primaryColor}></DatePickerWrapper>
         </Grid>
       );
   }

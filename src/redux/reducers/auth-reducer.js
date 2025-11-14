@@ -21,7 +21,7 @@ const authReducer = (state = initialState, action) => {
         // authData: null,
         errors: null,
         // redirectPath: null,
-      }
+      };
     case actions.Types.OTP_SUCCESS: {
       let encryptedData = encrypt({ ...action.payload.data.data });
       return {
@@ -31,9 +31,9 @@ const authReducer = (state = initialState, action) => {
         authData: encryptedData,
         errors: null,
         redirectPath: null,
-      }
+      };
     }
-    case actions.Types.INIT_LOGIN_WATCHER:{
+    case actions.Types.INIT_LOGIN_WATCHER: {
       return {
         ...state,
         requesting: false,
@@ -90,7 +90,7 @@ const authReducer = (state = initialState, action) => {
         errors: null,
         redirectPath: null,
       };
-    case actions.Types.REGISTER_SUCCESS:{
+    case actions.Types.REGISTER_SUCCESS: {
       let encryptedRegistedData = encrypt({ ...action.payload.data });
       return {
         ...state,
@@ -110,7 +110,7 @@ const authReducer = (state = initialState, action) => {
         errors: null,
         redirectPath: null,
       };
-    case actions.Types.SET_REDIRECT_PATH:{
+    case actions.Types.SET_REDIRECT_PATH: {
       return {
         ...state,
         requesting: false,
@@ -125,7 +125,7 @@ const authReducer = (state = initialState, action) => {
         ...state,
         mobile: action.payload,
       };
-    case actions.Types.UPDATE_AUTH_STATE:{
+    case actions.Types.UPDATE_AUTH_STATE: {
       let encryptedUpdateData = encrypt({ ...action.payload });
       return {
         ...state,
@@ -134,6 +134,17 @@ const authReducer = (state = initialState, action) => {
         authData: encryptedUpdateData,
         errors: null,
         redirectPath: null,
+      };
+    }
+    case actions.PublicTypes.WEB_INIT_SUCCESS: {
+      let encryptedData = encrypt({ ...action.payload });
+      console.log("WEB_INIT_SUCCESS in reducer:", action.payload);
+      return {
+        ...state,
+        requesting: false,
+        successful: true,
+        authData: encryptedData,
+        errors: null,
       };
     }
     default:

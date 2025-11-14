@@ -121,6 +121,14 @@ export const getQuestionnaires = () => {
   return api.get("/questionnaires");
 };
 
+export const initiateQuestionnaire = (formData: { questionnaire_id: string; phone_number: string }) => {
+  return api.post(`/responses/web/initialize`, formData);
+};
+
+export const submitWebResponse = (responseId: string, formData: any) => {
+  return api.post(`/responses/web/submit/${responseId}`, formData);
+};
+
 //////////////////////////////////////////////////////////////////////////////////
 
 export const getTempateMessage = () => {

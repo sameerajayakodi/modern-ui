@@ -19,6 +19,7 @@ const ViewReports = Loadable(lazy(() => import("../Reports/view-reports")));
 const SurveyMain = Loadable(lazy(() => import("../Questionnaire/SurveyMain")));
 const QuizTemplate = Loadable(lazy(() => import("../Questionnaire/QuizTemplate/QuizTemplate")));
 const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
+const InitializeWeb = Loadable(lazy(() => import("../Questionnaire/InitializeWeb")));
 const QuestionnaireBuilder = Loadable(lazy(() => import("../Questionnaire/Second/QuestionnaireBuilder")));
 const QuestionnaireResponses = Loadable(lazy(() => import("../Reports/view-questionnaire-responses")));
 
@@ -88,12 +89,16 @@ function AuthorizedRoutes() {
       children: protectedRoutes,
     },
     {
-      path: "/public",
+      path: "/forms",
       element: <EmptyLayout />,
       children: [
         {
-          path: "",
+          path: "/forms/:questionnaireId",
           element: <FinalView />,
+        },
+        {
+          path: "/forms/init/:questionnaireId",
+          element: <InitializeWeb />,
         },
       ],
     },
