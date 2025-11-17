@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
@@ -923,14 +924,35 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             <>
               <Grid item xs={8}>
                 <Paper elevation={3} sx={{ p: 4 }}>
-                  {/* Preview Button */}
+                  {/* Back and Preview Buttons */}
                   <Box
                     sx={{
                       display: "flex",
-                      justifyContent: "flex-end",
+                      justifyContent: "space-between",
                       mb: 3,
                     }}
                   >
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<ArrowBackIcon />}
+                      onClick={() =>
+                        navigate("/questionnaires/new-questionnaire", {
+                          state: { fromBack: true },
+                        })
+                      }
+                      sx={{
+                        textTransform: "none",
+                        borderColor: "#d1d5db",
+                        color: "#6b7280",
+                        "&:hover": {
+                          borderColor: "#9ca3af",
+                          backgroundColor: "#f9fafb",
+                        },
+                      }}
+                    >
+                      Back
+                    </Button>
                     <Button
                       variant="outlined"
                       size="small"

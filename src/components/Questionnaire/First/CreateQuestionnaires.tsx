@@ -23,13 +23,17 @@ import {
 import { Form, Formik } from "formik";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 import {
   clearQuestionnaire,
   Language as ReduxLanguage,
   saveQuestionnaireMetadata,
+  selectDistributionMediums,
+  selectQuestionnaireName,
   selectQuestionsCount,
+  selectSupportedLanguages,
+  selectTemplate,
 } from "../../../redux/slices/questionnaireBuilderSlice";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 
@@ -61,16 +65,22 @@ interface ProcessedFormData {
 
 export const CreateNewQuestionnaires = (props: Props) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useDispatch();
   const questionsCount = useSelector(selectQuestionsCount);
+  const reduxQuestionnaireName = useSelector(selectQuestionnaireName);
+  const reduxDistributionMediums = useSelector(selectDistributionMediums);
+  const reduxTemplate = useSelector(selectTemplate);
+  const reduxSupportedLanguages = useSelector(selectSupportedLanguages);
   const [showContinueDialog, setShowContinueDialog] = useState(false);
 
-  // Check for saved questions on component mount
+  // Check for saved questions on component mount, but not if coming from back button
   useEffect(() => {
-    if (questionsCount > 0) {
+    const fromBack = (location.state as any)?.fromBack;
+    if (questionsCount > 0 && !fromBack) {
       setShowContinueDialog(true);
     }
-  }, [questionsCount]);
+  }, [questionsCount, location.state]);
 
   const handleContinuePrevious = () => {
     setShowContinueDialog(false);
@@ -85,19 +95,20 @@ export const CreateNewQuestionnaires = (props: Props) => {
     // Dialog is closed, user can fill the form to start fresh
   };
 
+  // Load saved metadata from Redux if available
   const initialValues: FormData = {
-    questionnaire_name: "",
+    questionnaire_name: reduxQuestionnaireName || "",
     languages: {
-      english: false,
-      sinhala: false,
-      tamil: false,
+      english: reduxSupportedLanguages.includes(ReduxLanguage.ENGLISH),
+      sinhala: reduxSupportedLanguages.includes(ReduxLanguage.SINHALA),
+      tamil: reduxSupportedLanguages.includes(ReduxLanguage.TAMIL),
     },
     distribution_medium: {
-      whatsapp: false,
-      webPortal: false,
-      sms: false,
+      whatsapp: reduxDistributionMediums.includes("WHATSAPP"),
+      webPortal: reduxDistributionMediums.includes("WEB"),
+      sms: reduxDistributionMediums.includes("SMS"),
     },
-    template: "template01",
+    template: reduxTemplate || "template01",
   };
 
   // Validation schema
