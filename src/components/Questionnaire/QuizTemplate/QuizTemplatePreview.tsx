@@ -1,20 +1,22 @@
-import React, { useState } from "react";
+import DesktopWindowsOutlinedIcon from "@mui/icons-material/DesktopWindowsOutlined";
+import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import {
-  Box,
-  Typography,
   alpha,
+  Box,
   Grid,
-  useTheme,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
+  Typography,
+  useTheme,
 } from "@mui/material";
 import { styled } from "@mui/material/styles";
+import React, { useState } from "react";
 import { template, templateStyle } from "../../../assets/api/template";
-import site_landing_light from "../../../assets/images/adgree.png";
-import site_landing_dark from "../../../assets/images/adgree.png";
-import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
-import DesktopWindowsOutlinedIcon from "@mui/icons-material/DesktopWindowsOutlined";
+import {
+  default as site_landing_dark,
+  default as site_landing_light,
+} from "../../../assets/images/adgree.png";
 
 const PreviewWrapper = styled(Box)(() => ({
   display: "flex",
@@ -36,12 +38,13 @@ const DeviceFrame = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
   position: "relative",
   ...(viewMode === "mobile" && {
     width: "375px",
-    height: "667px", // iPhone 6/7/8 dimensions
+    maxHeight: "750px", // Increased height for mobile frame
     border: "8px solid #1a1a1a",
     borderRadius: "25px",
-    padding: "20px 4px", // Reduced horizontal padding for more content space
+    padding: "20px 4px",
     backgroundColor: "#1a1a1a",
     boxShadow: "0 8px 30px rgba(0, 0, 0, 0.3)",
+    overflow: "hidden", // Frame doesn't scroll, content inside does
     "&::before": {
       content: '""',
       position: "absolute",
@@ -67,7 +70,7 @@ const DeviceFrame = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
   }),
   ...(viewMode === "web" && {
     width: "100%",
-    height: "100%",
+    minHeight: "800px", // Increased minimum height for web view
     border: "1px solid #e0e0e0",
     borderRadius: "8px",
     boxShadow: "0 4px 20px rgba(0, 0, 0, 0.1)",
@@ -77,17 +80,31 @@ const DeviceFrame = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
 const PreviewContainer = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
   borderRadius: viewMode === "mobile" ? "20px" : "8px",
   width: "100%",
-  height: viewMode === "mobile" ? "600px" : "100%", // Fixed heights that fit within frames
+  height: viewMode === "mobile" ? "708px" : "auto", // Fixed height for mobile to enable scrolling
+  minHeight: viewMode === "mobile" ? "708px" : "800px",
+  maxHeight: viewMode === "mobile" ? "708px" : "none", // Constrain mobile height
   backgroundColor: "#FAFBFF",
   position: "relative",
-  overflow: viewMode === "mobile" ? "auto" : "hidden", // Allow scrolling in mobile view
+  overflowY: "auto", // Enable vertical scrolling
+  overflowX: "hidden", // Prevent horizontal scrolling
   fontSize: viewMode === "mobile" ? "14px" : "16px",
   display: "flex",
   flexDirection: "column",
-  ...(viewMode === "mobile" && {
-    // For mobile, allow content to grow beyond container height
-    minHeight: "600px",
-  }),
+  // Custom scrollbar styling for better UX
+  "&::-webkit-scrollbar": {
+    width: viewMode === "mobile" ? "4px" : "8px",
+  },
+  "&::-webkit-scrollbar-track": {
+    background: "rgba(0, 0, 0, 0.05)",
+    borderRadius: "10px",
+  },
+  "&::-webkit-scrollbar-thumb": {
+    background: "rgba(0, 0, 0, 0.2)",
+    borderRadius: "10px",
+    "&:hover": {
+      background: "rgba(0, 0, 0, 0.3)",
+    },
+  },
 }));
 
 const QuestionCard = styled(Box)<{ viewMode: string; primaryColor?: string }>(
@@ -514,9 +531,8 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
               }}
             >
               {/* Sample Questions Preview */}
-              {templateData.body.values?.questions
-                ?.slice(0, 2)
-                .map((questionData, index) => (
+              {templateData.body.values?.questions?.map(
+                (questionData, index) => (
                   <QuestionCard
                     key={questionData.id}
                     viewMode={viewMode}
@@ -682,108 +698,105 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                           />
                         </Box>
                       ) : (
-                        questionData.options
-                          ?.slice(0, 3)
-                          .map((option, optionIndex) => (
+                        questionData.options?.map((option, optionIndex) => (
+                          <Box
+                            key={optionIndex}
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              mb: viewMode === "mobile" ? 1 : 1.5,
+                              p: viewMode === "mobile" ? "8px 4px" : 1.5,
+                              borderRadius: "8px",
+                              cursor: "pointer",
+                              border: "1px solid transparent",
+                              transition: "all 0.2s ease",
+                              minHeight:
+                                viewMode === "mobile" ? "44px" : "auto", // Better touch targets on mobile
+                              "&:hover": {
+                                backgroundColor: "#F8FAFC",
+                                borderColor: "#E5E7EB",
+                              },
+                              ...(optionIndex === 0 && {
+                                backgroundColor: "#F8FAFC",
+                                borderColor:
+                                  templateData.primary_color ||
+                                  theme.palette.primary.main,
+                              }),
+                            }}
+                          >
                             <Box
-                              key={optionIndex}
                               sx={{
+                                width: viewMode === "mobile" ? 16 : 18,
+                                height: viewMode === "mobile" ? 16 : 18,
+                                borderRadius:
+                                  questionData.type === "radio" ? "50%" : "3px",
+                                border: "2px solid #D1D5DB",
+                                mr: viewMode === "mobile" ? 1.5 : 2.5,
+                                backgroundColor:
+                                  optionIndex === 0
+                                    ? templateData.primary_color ||
+                                      theme.palette.primary.main
+                                    : "transparent",
+                                borderColor:
+                                  optionIndex === 0
+                                    ? templateData.primary_color ||
+                                      theme.palette.primary.main
+                                    : "#D1D5DB",
                                 display: "flex",
                                 alignItems: "center",
-                                mb: viewMode === "mobile" ? 1 : 1.5,
-                                p: viewMode === "mobile" ? "8px 4px" : 1.5,
-                                borderRadius: "8px",
-                                cursor: "pointer",
-                                border: "1px solid transparent",
+                                justifyContent: "center",
                                 transition: "all 0.2s ease",
-                                minHeight:
-                                  viewMode === "mobile" ? "44px" : "auto", // Better touch targets on mobile
-                                "&:hover": {
-                                  backgroundColor: "#F8FAFC",
-                                  borderColor: "#E5E7EB",
-                                },
-                                ...(optionIndex === 0 && {
-                                  backgroundColor: "#F8FAFC",
-                                  borderColor:
-                                    templateData.primary_color ||
-                                    theme.palette.primary.main,
-                                }),
                               }}
                             >
-                              <Box
-                                sx={{
-                                  width: viewMode === "mobile" ? 16 : 18,
-                                  height: viewMode === "mobile" ? 16 : 18,
-                                  borderRadius:
-                                    questionData.type === "radio"
-                                      ? "50%"
-                                      : "3px",
-                                  border: "2px solid #D1D5DB",
-                                  mr: viewMode === "mobile" ? 1.5 : 2.5,
-                                  backgroundColor:
-                                    optionIndex === 0
-                                      ? templateData.primary_color ||
-                                        theme.palette.primary.main
-                                      : "transparent",
-                                  borderColor:
-                                    optionIndex === 0
-                                      ? templateData.primary_color ||
-                                        theme.palette.primary.main
-                                      : "#D1D5DB",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  transition: "all 0.2s ease",
-                                }}
-                              >
-                                {optionIndex === 0 && (
-                                  <Box
-                                    sx={{
-                                      width: viewMode === "mobile" ? 6 : 8,
-                                      height: viewMode === "mobile" ? 6 : 8,
-                                      backgroundColor: "white",
-                                      borderRadius:
-                                        questionData.type === "radio"
-                                          ? "50%"
-                                          : "2px",
-                                    }}
-                                  />
-                                )}
-                              </Box>
-                              <Typography
-                                variant="body1"
-                                sx={{
-                                  ...generateTextStyle(
-                                    templateData.questionnaire?.design
-                                      .answers || {
-                                      font: "Inter, Arial, sans-serif",
-                                      style: [0, 0, 0],
-                                      color: "#374151",
-                                      size: 15,
-                                    }
-                                  ),
-                                  fontSize:
-                                    viewMode === "mobile"
-                                      ? Math.round(
-                                          0.8 *
-                                            (templateData.questionnaire?.design
-                                              .answers?.size || 15)
-                                        )
-                                      : templateData.questionnaire?.design
-                                          .answers?.size || 15,
-                                  fontWeight: 400,
-                                  lineHeight: 1.4,
-                                  wordBreak: "break-word",
-                                }}
-                              >
-                                {option}
-                              </Typography>
+                              {optionIndex === 0 && (
+                                <Box
+                                  sx={{
+                                    width: viewMode === "mobile" ? 6 : 8,
+                                    height: viewMode === "mobile" ? 6 : 8,
+                                    backgroundColor: "white",
+                                    borderRadius:
+                                      questionData.type === "radio"
+                                        ? "50%"
+                                        : "2px",
+                                  }}
+                                />
+                              )}
                             </Box>
-                          ))
+                            <Typography
+                              variant="body1"
+                              sx={{
+                                ...generateTextStyle(
+                                  templateData.questionnaire?.design
+                                    .answers || {
+                                    font: "Inter, Arial, sans-serif",
+                                    style: [0, 0, 0],
+                                    color: "#374151",
+                                    size: 15,
+                                  }
+                                ),
+                                fontSize:
+                                  viewMode === "mobile"
+                                    ? Math.round(
+                                        0.8 *
+                                          (templateData.questionnaire?.design
+                                            .answers?.size || 15)
+                                      )
+                                    : templateData.questionnaire?.design.answers
+                                        ?.size || 15,
+                                fontWeight: 400,
+                                lineHeight: 1.4,
+                                wordBreak: "break-word",
+                              }}
+                            >
+                              {option}
+                            </Typography>
+                          </Box>
+                        ))
                       )}
                     </Box>
                   </QuestionCard>
-                ))}
+                )
+              )}
             </Box>
 
             {/* Footer Section */}

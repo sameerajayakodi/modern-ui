@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
 import MenuIcon from "@mui/icons-material/Menu";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import {
@@ -8,6 +10,9 @@ import {
   Button,
   Checkbox,
   CircularProgress,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   FormControl,
   FormControlLabel,
   Grid,
@@ -27,10 +32,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
 
 import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
+import { TemplateService } from "../../../assets/_services/template-service";
+import { template } from "../../../assets/api/template";
 // Adjust the import path to your snackbar utility file
 import { openSnackBar } from "../../../utils/ui-components/CustomSnackBar";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 import LanguageTabs from "../LanguageTabs";
+import QuizTemplatePreview from "../QuizTemplate/QuizTemplatePreview";
 import AddNewQuestion from "./AddNewQuestion";
 
 // --- Enums and Interfaces (No Changes) ---
@@ -136,6 +144,11 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   const [activeLanguage, setActiveLanguage] = useState<Language>(
     Language.ENGLISH
   );
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"mobile" | "web">("web");
+  const [templateData, setTemplateData] = useState<template | null>(null);
+  const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
 
   useEffect(() => {
     if (processedFormData) {
@@ -199,6 +212,91 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       }, {} as Record<Language, Yup.StringSchema>)
     ),
   });
+
+  const handlePreview = async (
+    mode: "mobile" | "web",
+    questions: Question[]
+  ) => {
+    setPreviewMode(mode);
+    setLoadingTemplate(true);
+    setPreviewOpen(true);
+    setCurrentQuestions(questions);
+
+    try {
+      const response = await TemplateService.getTemplateById(
+        "68c29669868c9c2693fb91a2"
+      );
+      if (response.isSuccess && response.data) {
+        // Transform questions to preview format with optimized type mapping
+        const previewQuestions = questions
+          .filter((q) => q.text[activeLanguage] || q.text[Language.ENGLISH]) // Filter out invalid questions
+          .map((q, index) => {
+            // Map question types to template-compatible types
+            let mappedType: "radio" | "select" | "text" | "checkbox" = "text";
+            const qType = q.type.toUpperCase();
+
+            if (qType === "RADIO" || qType === "CONSENT") {
+              mappedType = "radio";
+            } else if (qType === "CHECKBOX") {
+              mappedType = "checkbox";
+            } else if (qType === "DROPDOWN") {
+              mappedType = "select";
+            } else {
+              // TEXT, DATE, TIME, NUMBER, etc. -> text input
+              mappedType = "text";
+            }
+
+            // Extract options only for question types that need them
+            const hasOptions = [
+              "RADIO",
+              "CHECKBOX",
+              "DROPDOWN",
+              "CONSENT",
+            ].includes(qType);
+            const options = hasOptions
+              ? q.options
+                  .map(
+                    (opt) =>
+                      opt.text[activeLanguage] ||
+                      opt.text[Language.ENGLISH] ||
+                      ""
+                  )
+                  .filter((text) => text.trim() !== "") // Remove empty options
+              : [];
+
+            return {
+              id: index + 1,
+              question:
+                q.text[activeLanguage] || q.text[Language.ENGLISH] || "",
+              subtext: q.required ? "Required" : undefined,
+              type: mappedType,
+              required: q.required,
+              options: options.length > 0 ? options : undefined,
+            };
+          });
+
+        // Merge questions into template
+        const templateWithQuestions = {
+          ...response.data,
+          body: {
+            ...response.data.body,
+            values: {
+              ...response.data.body.values,
+              questions: previewQuestions,
+            },
+          },
+        };
+
+        setTemplateData(templateWithQuestions);
+      } else {
+        openSnackBar("Failed to load template for preview", "error", 3000);
+      }
+    } catch (error) {
+      openSnackBar("Error loading template", "error", 3000);
+    } finally {
+      setLoadingTemplate(false);
+    }
+  };
 
   const handleDragEnd = (result: any, values: FormData, setValues: any) => {
     if (!result.destination) return;
@@ -449,7 +547,6 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
               <Typography
                 variant="caption"
                 sx={{
-                 
                   color: "white",
                   px: 1.5,
                   py: 0.5,
@@ -467,8 +564,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                 control={<Radio disabled sx={{ color: "#8b5cf6" }} />}
                 label={
                   <Typography variant="body2" fontWeight={500}>
-                    {question.options[0]?.text[activeLanguage] ||
-                      "Yes"}
+                    {question.options[0]?.text[activeLanguage] || "Yes"}
                   </Typography>
                 }
               />
@@ -477,8 +573,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                 control={<Radio disabled sx={{ color: "#8b5cf6" }} />}
                 label={
                   <Typography variant="body2" fontWeight={500}>
-                    {question.options[1]?.text[activeLanguage] ||
-                      "No"}
+                    {question.options[1]?.text[activeLanguage] || "No"}
                   </Typography>
                 }
               />
@@ -604,6 +699,33 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             <>
               <Grid item xs={8}>
                 <Paper elevation={3} sx={{ p: 4 }}>
+                  {/* Preview Button */}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      mb: 3,
+                    }}
+                  >
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<DesktopWindowsIcon />}
+                      onClick={() => handlePreview("web", values.questions)}
+                      sx={{
+                        textTransform: "none",
+                        borderColor: "#8a38f5",
+                        color: "#8a38f5",
+                        "&:hover": {
+                          borderColor: "#7c2fd6",
+                          backgroundColor: "#f3e8ff",
+                        },
+                      }}
+                    >
+                      Preview
+                    </Button>
+                  </Box>
+
                   <Form>
                     {/* Language Navigation */}
                     {supportedLanguages.length > 0 && (
@@ -889,6 +1011,67 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           );
         }}
       </Formik>
+
+      {/* Preview Dialog */}
+      <Dialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            height: "95vh",
+            maxHeight: "95vh",
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Typography variant="h6">
+            {previewMode === "mobile" ? "Mobile Preview" : "Desktop Preview"}
+          </Typography>
+          <IconButton
+            onClick={() => setPreviewOpen(false)}
+            sx={{
+              color: "text.secondary",
+              "&:hover": {
+                color: "error.main",
+                backgroundColor: "error.lighter",
+              },
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: 0, overflow: "auto", height: "100%" }}>
+          {loadingTemplate ? (
+            <Box
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              height="100%"
+            >
+              <CircularProgress />
+            </Box>
+          ) : templateData ? (
+            <QuizTemplatePreview templateData={templateData} />
+          ) : (
+            <Box
+              display="flex"
+              justifyContent="center"
+              alignItems="center"
+              height="100%"
+            >
+              <Typography color="error">Failed to load template</Typography>
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
     </Grid>
   );
 };
