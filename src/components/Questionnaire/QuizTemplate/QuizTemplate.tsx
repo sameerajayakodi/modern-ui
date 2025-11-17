@@ -1286,7 +1286,7 @@ const QuizTemplateEditor: React.FC = () => {
                       This color will be used for question numbers, question
                       card borders, and selected radio/checkbox options
                     </Typography> */}
-                    
+                     
                     <FormikColorPicker
                       label="Primary Color"
                       value={templateData.primary_color || "#6366f1"}
