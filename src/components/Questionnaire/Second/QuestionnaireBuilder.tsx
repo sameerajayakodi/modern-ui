@@ -41,8 +41,8 @@ enum QuestionType {
   CHECKBOXES = "checkboxes",
   DATE = "date",
   TIME = "time",
-  FILE_UPLOAD = "fileUpload",
   NUMBER = "number",
+  CONSENT = "consent",
 }
 
 enum Language {
@@ -242,6 +242,21 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       return;
     }
 
+    // Check if at least one CONSENT question exists
+    const hasConsentQuestion = values.questions.some(
+      (question) => question.type === QuestionType.CONSENT
+    );
+
+    if (!hasConsentQuestion) {
+      openSnackBar(
+        "At least one CONSENT type question is required.",
+        "error",
+        5000
+      );
+      setSubmitting(false);
+      return;
+    }
+
     if (onSubmit) onSubmit(values);
 
     if (!receivedFormData) {
@@ -420,24 +435,54 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           />
         );
 
-      case QuestionType.FILE_UPLOAD:
+      case QuestionType.CONSENT:
         return (
-          <Box>
-            <Button variant="outlined" size="small" component="label" disabled>
-              {question.allowMultiple ? "Upload Files" : "Upload File"}
-              <input
-                type="file"
-                hidden
-                multiple={question.allowMultiple}
-                accept={question.fileTypes?.join(",")}
-                disabled
-              />
-            </Button>
-            {question.allowMultiple && (
-              <Typography variant="caption" display="block" sx={{ mt: 0.5 }}>
-                Multiple files allowed
+          <Box
+            sx={{
+              p: 2,
+              backgroundColor: "#f3e8ff",
+              borderRadius: "8px",
+              border: "2px solid #8b5cf6",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
+              <Typography
+                variant="caption"
+                sx={{
+                 
+                  color: "white",
+                  px: 1.5,
+                  py: 0.5,
+                  borderRadius: "4px",
+                  fontWeight: "bold",
+                  fontSize: "0.7rem",
+                }}
+              >
+                CONSENT QUESTION
               </Typography>
-            )}
+            </Box>
+            <RadioGroup>
+              <FormControlLabel
+                value="yes"
+                control={<Radio disabled sx={{ color: "#8b5cf6" }} />}
+                label={
+                  <Typography variant="body2" fontWeight={500}>
+                    {question.options[0]?.text[activeLanguage] ||
+                      "Yes"}
+                  </Typography>
+                }
+              />
+              <FormControlLabel
+                value="no"
+                control={<Radio disabled sx={{ color: "#8b5cf6" }} />}
+                label={
+                  <Typography variant="body2" fontWeight={500}>
+                    {question.options[1]?.text[activeLanguage] ||
+                      "No"}
+                  </Typography>
+                }
+              />
+            </RadioGroup>
           </Box>
         );
 
@@ -496,9 +541,11 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         receivedFormData?.questionnaire_name || "New Questionnaire",
       survey_title: mapLanguageObjectToCodeFormat(formData.survey_title),
       description: mapLanguageObjectToCodeFormat(formData.description),
-      distribution_medium: receivedFormData?.distribution_medium || "WHATSAPP",
+      distribution_mediums: receivedFormData?.distribution_medium || [
+        "WHATSAPP",
+      ],
       supported_languages: languageCodes,
-      template: receivedFormData?.template || "default",
+      template_id: "68c29669868c9c2693fb91a2",
       questions: transformedQuestions,
     };
 
@@ -526,8 +573,8 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       [QuestionType.CHECKBOXES]: "CHECKBOX",
       [QuestionType.DATE]: "DATE_PICKER",
       [QuestionType.TIME]: "TIME_PICKER",
-      [QuestionType.FILE_UPLOAD]: "FILE_UPLOAD",
       [QuestionType.NUMBER]: "NUMBER",
+      [QuestionType.CONSENT]: "CONSENT",
     };
 
     return typeMap[type];
@@ -673,8 +720,16 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                           sx={{
                                             p: 3,
                                             borderLeft: "4px solid",
-                                            borderColor: "#8a38f5",
-                                            backgroundColor: "#f5f8ff",
+                                            borderColor:
+                                              question.type ===
+                                              QuestionType.CONSENT
+                                                ? "#8b5cf6"
+                                                : "#8a38f5",
+                                            backgroundColor:
+                                              question.type ===
+                                              QuestionType.CONSENT
+                                                ? "#faf5ff"
+                                                : "#f5f8ff",
                                           }}
                                         >
                                           <Box

@@ -39,10 +39,6 @@ interface QuestionFormData {
     };
     code: string;
   }[];
-  minValue?: number;
-  maxValue?: number;
-  allowMultiple?: boolean;
-  fileTypes?: string[];
   requireIdentifier?: boolean;
 }
 
@@ -107,10 +103,6 @@ const AddNewQuestion = ({
     isRequired: false,
     language: "english",
     answerOptions: [],
-    minValue: undefined,
-    maxValue: undefined,
-    allowMultiple: false,
-    fileTypes: [],
     requireIdentifier: true, // default required
   };
 
@@ -142,6 +134,11 @@ const AddNewQuestion = ({
       }),
       questionType: Yup.string().required("Please select a question type"),
       questionTitle: Yup.object().shape(titleShape),
+      isRequired: Yup.boolean().when("questionType", {
+        is: "consent",
+        then: (schema) =>
+          schema.oneOf([true], "CONSENT questions must be required"),
+      }),
       answerOptions: Yup.array().when("questionType", {
         is: (type: string) =>
           ["dropdown", "checkboxes", "radio"].includes(type),
@@ -150,24 +147,10 @@ const AddNewQuestion = ({
             .of(
               Yup.object().shape({
                 text: Yup.object().shape(optionTextShape),
-                code: Yup.string().required("Option code is required"),
+                code: Yup.string().required("Answer Value is required"),
               })
             )
-            .min(1, "At least one answer option is required"),
-      }),
-      minValue: Yup.number().when("questionType", {
-        is: "number",
-        then: (schema) => schema.nullable(),
-      }),
-      maxValue: Yup.number().when("questionType", {
-        is: "number",
-        then: (schema) =>
-          schema
-            .nullable()
-            .moreThan(
-              Yup.ref("minValue"),
-              "Max value must be greater than min value"
-            ),
+            .min(1, "At least one answer value is required"),
       }),
     });
   };
@@ -184,9 +167,33 @@ const AddNewQuestion = ({
       ? trimmedIdentifier
       : trimmedIdentifier || undefined;
 
+    // Auto-generate yes/no options for consent questions
+    let answerOptions = rest.answerOptions;
+    if (rest.questionType === "consent") {
+      answerOptions = [
+        {
+          text: {
+            english: "Yes, I consent",
+            sinhala: "ඔව්, මම එකඟයි",
+            tamil: "ஆம், நான் சம்மதிக்கிறேன்",
+          },
+          code: "yes",
+        },
+        {
+          text: {
+            english: "No, I decline",
+            sinhala: "නැත, මම ප්‍රතික්ෂේප කරමි",
+            tamil: "இல்லை, நான் மறுக்கிறேன்",
+          },
+          code: "no",
+        },
+      ];
+    }
+
     const finalFormData = {
       ...rest,
       questionIdentifier,
+      answerOptions,
     };
 
     console.log("Question form submitted:", finalFormData);
@@ -203,29 +210,12 @@ const AddNewQuestion = ({
   const questionTypes = [
     { value: "text", label: "Text Input" },
     { value: "dropdown", label: "Drop Down" },
+    { value: "radio", label: "Radio Buttons" },
     { value: "checkboxes", label: "Checkboxes" },
     { value: "date", label: "Date" },
-    { value: "fileUpload", label: "File Upload" },
-    { value: "radio", label: "Radio Buttons" },
     { value: "time", label: "Time" },
     { value: "number", label: "Number" },
-  ];
-
-  // Available file types for file upload question
-  const availableFileTypes = [
-    { value: "image/*", label: "Images" },
-    { value: "application/pdf", label: "PDF" },
-    {
-      value:
-        "application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      label: "Word Documents",
-    },
-    {
-      value:
-        "application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      label: "Excel Documents",
-    },
-    { value: "text/plain", label: "Text Files" },
+    { value: "consent", label: "Consent" },
   ];
 
   return (
@@ -372,6 +362,19 @@ const AddNewQuestion = ({
                     size="small"
                     error={touched.questionType && Boolean(errors.questionType)}
                     helperText={touched.questionType && errors.questionType}
+                    onChange={(e: any) => {
+                      const newType = e.target.value;
+                      setFieldValue("questionType", newType);
+
+                      // Make consent questions required
+                      if (newType === "consent") {
+                        setFieldValue("isRequired", true);
+                        setFieldValue("answerOptions", []);
+                      } else if (values.questionType === "consent") {
+                        // Reset when switching away from consent
+                        setFieldValue("isRequired", false);
+                      }
+                    }}
                   >
                     {questionTypes.map((option) => (
                       <MenuItem key={option.value} value={option.value}>
@@ -401,91 +404,25 @@ const AddNewQuestion = ({
                   )}
                 </Box>
 
-                {/* Number Question Specific Options */}
-                {values.questionType === "number" && (
-                  <Box mb={2}>
-                    <Typography variant="body1" fontWeight={500} sx={{ mb: 1 }}>
-                      Number Range (Optional)
+                {/* Consent Type Helper Message */}
+                {values.questionType === "consent" && (
+                  <Box
+                    mb={3}
+                    sx={{
+                      p: 2,
+                      backgroundColor: "#f3e8ff",
+                      borderRadius: "8px",
+                      border: "1px solid #d8b4fe",
+                    }}
+                  >
+                    <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                      ℹ️ Consent Question
                     </Typography>
-                    <Box sx={{ display: "flex", gap: 2 }}>
-                      <TextFieldWrapper
-                        name="minValue"
-                        label="Min Value"
-                        type="number"
-                        fullWidth
-                        size="small"
-                        error={touched.minValue && Boolean(errors.minValue)}
-                        helperText={touched.minValue && errors.minValue}
-                      />
-                      <TextFieldWrapper
-                        name="maxValue"
-                        label="Max Value"
-                        type="number"
-                        fullWidth
-                        size="small"
-                        error={touched.maxValue && Boolean(errors.maxValue)}
-                        helperText={touched.maxValue && errors.maxValue}
-                      />
-                    </Box>
-                  </Box>
-                )}
-
-                {/* File Upload Options */}
-                {values.questionType === "fileUpload" && (
-                  <Box mb={2}>
-                    <Typography variant="body1" fontWeight={500} sx={{ mb: 1 }}>
-                      File Upload Options
+                    <Typography variant="body2" color="text.secondary">
+                      This is a Yes/No question for user consent. The system
+                      will automatically handle the response options (Yes/No).
+                      No need to add answer options manually.
                     </Typography>
-
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={values.allowMultiple}
-                          onChange={(e) =>
-                            setFieldValue("allowMultiple", e.target.checked)
-                          }
-                          sx={{
-                            color: "#8b5cf6",
-                            "&.Mui-checked": { color: "#8b5cf6" },
-                          }}
-                        />
-                      }
-                      label="Allow multiple files"
-                    />
-
-                    <Typography variant="body2" sx={{ mt: 1, mb: 0.5 }}>
-                      Accepted File Types
-                    </Typography>
-                    {availableFileTypes.map((type) => (
-                      <FormControlLabel
-                        key={type.value}
-                        control={
-                          <Checkbox
-                            checked={values.fileTypes?.includes(type.value)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setFieldValue("fileTypes", [
-                                  ...(values.fileTypes || []),
-                                  type.value,
-                                ]);
-                              } else {
-                                setFieldValue(
-                                  "fileTypes",
-                                  values.fileTypes?.filter(
-                                    (t) => t !== type.value
-                                  ) || []
-                                );
-                              }
-                            }}
-                            sx={{
-                              color: "#8b5cf6",
-                              "&.Mui-checked": { color: "#8b5cf6" },
-                            }}
-                          />
-                        }
-                        label={type.label}
-                      />
-                    ))}
                   </Box>
                 )}
 
@@ -515,27 +452,52 @@ const AddNewQuestion = ({
                           {values.answerOptions.map((option, index) => (
                             <Box
                               key={index}
-                              sx={{ mb: 1, display: "flex", gap: 1 }}
+                              sx={{
+                                mb: 2,
+                                p: 2,
+                                border: "1px solid #e0e0e0",
+                                borderRadius: "8px",
+                                backgroundColor: "#fafafa",
+                              }}
                             >
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                  mb: 1,
+                                }}
+                              >
+                                <Typography
+                                  variant="caption"
+                                  fontWeight={500}
+                                  color="text.secondary"
+                                >
+                                  Option {index + 1}
+                                </Typography>
+                                <IconButton
+                                  onClick={() => remove(index)}
+                                  size="small"
+                                  sx={{ color: "#f44336" }}
+                                  disabled={values.questionType === "consent"}
+                                >
+                                  <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                              </Box>
                               <TextFieldWrapper
                                 name={`answerOptions[${index}].text.${activeLanguage}`}
                                 placeholder={`Option text in ${LANGUAGE_DISPLAY_NAMES[activeLanguage]}`}
                                 fullWidth
                                 size="small"
+                                sx={{ mb: 1 }}
                               />
                               <TextFieldWrapper
                                 name={`answerOptions[${index}].code`}
-                                placeholder="A1"
+                                placeholder="excellent"
+                                fullWidth
                                 size="small"
-                                sx={{ width: "60px" }}
+                                label="Value"
                               />
-                              <IconButton
-                                onClick={() => remove(index)}
-                                size="small"
-                                sx={{ color: "#f44336" }}
-                              >
-                                <DeleteOutlineIcon fontSize="small" />
-                              </IconButton>
                             </Box>
                           ))}
 
@@ -550,9 +512,10 @@ const AddNewQuestion = ({
                                   sinhala: "",
                                   tamil: "",
                                 },
-                                code: `A${values.answerOptions.length + 1}`,
+                                code: "",
                               })
                             }
+                            disabled={values.questionType === "consent"}
                             sx={{
                               mt: 1,
                               borderColor: "#e1d4fe",
@@ -587,13 +550,18 @@ const AddNewQuestion = ({
                         onChange={(e) =>
                           setFieldValue("isRequired", e.target.checked)
                         }
+                        disabled={values.questionType === "consent"}
                         sx={{
                           color: "#8b5cf6",
                           "&.Mui-checked": { color: "#8b5cf6" },
                         }}
                       />
                     }
-                    label="Make this question required"
+                    label={
+                      values.questionType === "consent"
+                        ? "Make this question required (Always required for CONSENT)"
+                        : "Make this question required"
+                    }
                   />
                 </Box>
 
@@ -638,10 +606,6 @@ const AddNewQuestion = ({
                       });
                       setFieldValue("isRequired", false);
                       setFieldValue("answerOptions", []);
-                      setFieldValue("minValue", undefined);
-                      setFieldValue("maxValue", undefined);
-                      setFieldValue("fileTypes", []);
-                      setFieldValue("allowMultiple", false);
                       setFieldValue("requireIdentifier", true);
                     }}
                     sx={{
