@@ -9,6 +9,11 @@ import {
   Card,
   CardContent,
   Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControlLabel,
   FormHelperText,
   Grid,
@@ -16,8 +21,16 @@ import {
   Typography,
 } from "@mui/material";
 import { Form, Formik } from "formik";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import * as Yup from "yup";
+import {
+  clearQuestionnaire,
+  Language as ReduxLanguage,
+  saveQuestionnaireMetadata,
+  selectQuestionsCount,
+} from "../../../redux/slices/questionnaireBuilderSlice";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 
 interface Props {
@@ -48,6 +61,30 @@ interface ProcessedFormData {
 
 export const CreateNewQuestionnaires = (props: Props) => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const questionsCount = useSelector(selectQuestionsCount);
+  const [showContinueDialog, setShowContinueDialog] = useState(false);
+
+  // Check for saved questions on component mount
+  useEffect(() => {
+    if (questionsCount > 0) {
+      setShowContinueDialog(true);
+    }
+  }, [questionsCount]);
+
+  const handleContinuePrevious = () => {
+    setShowContinueDialog(false);
+    // Navigate directly to the second step to continue
+    navigate("/questionnaires/new-questionnaire-second");
+  };
+
+  const handleStartFresh = () => {
+    setShowContinueDialog(false);
+    // Clear all saved questions from Redux/localStorage
+    dispatch(clearQuestionnaire());
+    // Dialog is closed, user can fill the form to start fresh
+  };
+
   const initialValues: FormData = {
     questionnaire_name: "",
     languages: {
@@ -116,6 +153,24 @@ export const CreateNewQuestionnaires = (props: Props) => {
   // Handle form submission
   const handleSubmit = (values: FormData) => {
     const processedData = processFormData(values);
+
+    // Save questionnaire metadata to Redux (auto-persisted)
+    const reduxLanguages: ReduxLanguage[] =
+      processedData.supported_languages.map((code) => {
+        if (code === "en") return ReduxLanguage.ENGLISH;
+        if (code === "si") return ReduxLanguage.SINHALA;
+        if (code === "ta") return ReduxLanguage.TAMIL;
+        return ReduxLanguage.ENGLISH;
+      });
+
+    dispatch(
+      saveQuestionnaireMetadata({
+        questionnaireName: processedData.questionnaire_name,
+        distributionMediums: processedData.distribution_medium,
+        template: processedData.template,
+        supportedLanguages: reduxLanguages,
+      })
+    );
 
     if (props.onSubmit) {
       props.onSubmit(values);
@@ -464,6 +519,62 @@ export const CreateNewQuestionnaires = (props: Props) => {
           );
         }}
       </Formik>
+
+      {/* Continue Previous Questionnaire Dialog */}
+      <Dialog
+        open={showContinueDialog}
+        onClose={() => setShowContinueDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 600, color: "#1f2937" }}>
+          Continue Previous Questionnaire?
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            You have{" "}
+            <strong>
+              {questionsCount} question{questionsCount !== 1 ? "s" : ""}
+            </strong>{" "}
+            saved from a previous session.
+          </DialogContentText>
+          <DialogContentText>
+            Would you like to continue building that questionnaire or start a
+            new one?
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            onClick={handleStartFresh}
+            variant="outlined"
+            sx={{
+              textTransform: "none",
+              borderColor: "#d1d5db",
+              color: "#6b7280",
+              "&:hover": {
+                borderColor: "#9ca3af",
+                backgroundColor: "#f9fafb",
+              },
+            }}
+          >
+            Start Fresh
+          </Button>
+          <Button
+            onClick={handleContinuePrevious}
+            variant="contained"
+            autoFocus
+            sx={{
+              textTransform: "none",
+              backgroundColor: "#8a38f5",
+              "&:hover": {
+                backgroundColor: "#7c3aed",
+              },
+            }}
+          >
+            Continue Previous ({questionsCount} questions)
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 };

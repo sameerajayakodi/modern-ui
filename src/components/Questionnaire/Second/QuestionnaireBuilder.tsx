@@ -28,8 +28,29 @@ import {
 import { Form, Formik, FormikHelpers } from "formik";
 import React, { useCallback, useEffect, useState } from "react";
 import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
+import {
+  addQuestion,
+  clearQuestionnaire,
+  initializeDraft,
+  removeQuestion as removeQuestionFromRedux,
+  selectActiveLanguage,
+  selectDescription,
+  selectDistributionMediums,
+  selectLastSaved,
+  selectQuestionnaireName,
+  selectQuestions,
+  selectQuestionsCount,
+  selectSupportedLanguages,
+  selectSurveyTitle,
+  selectTemplate,
+  setActiveLanguage,
+  updateDescription,
+  updateSupportedLanguages,
+  updateSurveyTitle,
+} from "../../../redux/slices/questionnaireBuilderSlice";
 
 import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
 import { TemplateService } from "../../../assets/_services/template-service";
@@ -135,25 +156,66 @@ interface Props {
 const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
+
+  // Redux state
+  const reduxQuestions = useSelector(selectQuestions);
+  const reduxSupportedLanguages = useSelector(selectSupportedLanguages);
+  const reduxActiveLanguage = useSelector(selectActiveLanguage);
+  const lastSaved = useSelector(selectLastSaved);
+  const questionsCount = useSelector(selectQuestionsCount);
+  const reduxQuestionnaireName = useSelector(selectQuestionnaireName);
+  const reduxDistributionMediums = useSelector(selectDistributionMediums);
+  const reduxTemplate = useSelector(selectTemplate);
+  const reduxSurveyTitle = useSelector(selectSurveyTitle);
+  const reduxDescription = useSelector(selectDescription);
+
   const processedFormData = location.state;
   const [receivedFormData, setReceivedFormData] =
     useState<ReceivedFormData | null>(null);
-  const [supportedLanguages, setSupportedLanguages] = useState<Language[]>([
-    Language.ENGLISH,
-  ]);
-  const [activeLanguage, setActiveLanguage] = useState<Language>(
-    Language.ENGLISH
+
+  // Use Redux for supported languages and active language
+  const [supportedLanguages, setSupportedLanguagesLocal] = useState<Language[]>(
+    reduxSupportedLanguages
   );
+  const [activeLanguage, setActiveLanguageLocal] =
+    useState<Language>(reduxActiveLanguage);
+
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState<"mobile" | "web">("web");
   const [templateData, setTemplateData] = useState<template | null>(null);
   const [loadingTemplate, setLoadingTemplate] = useState(false);
   const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
+  const [hasShownRestoreMessage, setHasShownRestoreMessage] = useState(false);
+
+  // Handler to update both local and Redux language state
+  const handleLanguageChange = (language: Language) => {
+    setActiveLanguageLocal(language);
+    dispatch(setActiveLanguage(language));
+  };
+
+  // Initialize draft on component mount
+  useEffect(() => {
+    dispatch(initializeDraft());
+
+    // Show restore message if questions exist
+    if (questionsCount > 0 && !hasShownRestoreMessage) {
+      openSnackBar(
+        `✓ Restored ${questionsCount} saved question${
+          questionsCount !== 1 ? "s" : ""
+        }. Continue building your questionnaire!`,
+        "success",
+        4000
+      );
+      setHasShownRestoreMessage(true);
+    }
+  }, [dispatch, questionsCount, hasShownRestoreMessage]);
 
   useEffect(() => {
+    // Prioritize location.state, but fallback to Redux if not available
     if (processedFormData) {
       setReceivedFormData(processedFormData);
-      console.log("Received form data:", processedFormData);
+      console.log("Received form data from navigation:", processedFormData);
       if (
         processedFormData.supported_languages &&
         Array.isArray(processedFormData.supported_languages)
@@ -162,12 +224,32 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           .map((code) => LANGUAGE_CODE_TO_ENUM[code])
           .filter(Boolean) as Language[];
         if (languages.length > 0) {
-          setSupportedLanguages(languages);
-          setActiveLanguage(languages[0]);
+          setSupportedLanguagesLocal(languages);
+          setActiveLanguageLocal(languages[0]);
+          dispatch(updateSupportedLanguages(languages));
+          dispatch(setActiveLanguage(languages[0]));
         }
       }
+    } else if (reduxQuestionnaireName && reduxDistributionMediums.length > 0) {
+      // Fallback: Load from Redux if returning to page
+      const reduxFormData: ReceivedFormData = {
+        questionnaire_name: reduxQuestionnaireName,
+        supported_languages: reduxSupportedLanguages.map(
+          (lang) => LANGUAGE_ENUM_TO_CODE[lang]
+        ),
+        distribution_medium: reduxDistributionMediums,
+        template: reduxTemplate,
+      };
+      setReceivedFormData(reduxFormData);
+      console.log("Loaded form data from Redux:", reduxFormData);
     }
-  }, [processedFormData]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    processedFormData,
+    reduxQuestionnaireName,
+    reduxDistributionMediums,
+    reduxTemplate,
+  ]);
 
   const languageOptions = supportedLanguages.map((lang) => ({
     label: LANGUAGE_DISPLAY_NAMES[lang],
@@ -185,15 +267,75 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     }, {} as Record<Language, string>);
   };
 
-  // Dynamically create initial values based on the supported languages.
+  // Convert Redux saved questions to Formik Question format
+  const convertReduxQuestionsToFormikFormat = (): Question[] => {
+    if (!reduxQuestions || reduxQuestions.length === 0) return [];
+
+    return reduxQuestions.map((reduxQ) => {
+      const questionText: { [key in Language]?: string } = {};
+      supportedLanguages.forEach((lang) => {
+        const langKey = lang as keyof typeof reduxQ.questionTitle;
+        if (reduxQ.questionTitle[langKey]) {
+          questionText[lang] = reduxQ.questionTitle[langKey];
+        }
+      });
+
+      const options = reduxQ.answerOptions.map((opt, index) => {
+        const optionText: { [key in Language]?: string } = {};
+        supportedLanguages.forEach((lang) => {
+          const langKey = lang as keyof typeof opt.text;
+          if (opt.text[langKey]) {
+            optionText[lang] = opt.text[langKey];
+          }
+        });
+        return {
+          id: `opt${index + 1}_${reduxQ.id}`,
+          text: optionText,
+          code: opt.code,
+        };
+      });
+
+      return {
+        id: reduxQ.id,
+        questionIdentifier: reduxQ.questionIdentifier || reduxQ.id,
+        type: reduxQ.questionType as QuestionType,
+        required: reduxQ.isRequired,
+        text: questionText,
+        options,
+        category: "Restored Question",
+      };
+    });
+  };
+
+  // Helper to convert Redux survey title/description to Formik format
+  const convertReduxSurveyData = (reduxData: {
+    en: string;
+    si: string;
+    ta: string;
+  }): Record<Language, string> => {
+    const result: Record<Language, string> = {} as Record<Language, string>;
+    supportedLanguages.forEach((lang) => {
+      const langCode = LANGUAGE_ENUM_TO_CODE[lang];
+      result[lang] = reduxData[langCode as "en" | "si" | "ta"] || "";
+    });
+    return result;
+  };
+
+  // Dynamically create initial values based on the supported languages and restore saved questions
   const initialValues: FormData = {
-    survey_title: createInitialLanguageValues(supportedLanguages),
-    description: createInitialLanguageValues(supportedLanguages),
+    survey_title:
+      reduxSurveyTitle.en || reduxSurveyTitle.si || reduxSurveyTitle.ta
+        ? convertReduxSurveyData(reduxSurveyTitle)
+        : createInitialLanguageValues(supportedLanguages),
+    description:
+      reduxDescription.en || reduxDescription.si || reduxDescription.ta
+        ? convertReduxSurveyData(reduxDescription)
+        : createInitialLanguageValues(supportedLanguages),
     languages: supportedLanguages.reduce((acc, lang) => {
       acc[lang] = true;
       return acc;
     }, {} as Record<Language, boolean>),
-    questions: [],
+    questions: convertReduxQuestionsToFormikFormat(), // Load saved questions from Redux
   };
 
   const validationSchema = Yup.object().shape({
@@ -315,6 +457,10 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       ...values,
       questions: values.questions.filter((q) => q.id !== questionId),
     });
+
+    // Also remove from Redux
+    dispatch(removeQuestionFromRedux(questionId));
+    openSnackBar("Question removed", "info", 2000);
   };
 
   const handleSubmit = async (
@@ -333,7 +479,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         (lang) => errors.survey_title?.[lang]
       );
       if (firstErrorLang) {
-        setActiveLanguage(firstErrorLang);
+        handleLanguageChange(firstErrorLang);
       }
       openSnackBar("Please fill in all required fields.", "warning", 4000);
       setSubmitting(false);
@@ -368,6 +514,8 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     try {
       const response = await createQuestionnaire(payload);
       if (response.isSuccess) {
+        // Clear Redux saved questions after successful creation
+        dispatch(clearQuestionnaire());
         openSnackBar("Questionnaire created successfully!", "success", 4000);
         navigate("/questionnaires/new-questionnaire");
       } else {
@@ -429,9 +577,32 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         fileTypes: newQuestionData.fileTypes,
         category: "New Question",
       };
+
+      // Update Formik state
       setValues({ ...values, questions: [...values.questions, newQuestion] });
+
+      // Also save to Redux (auto-persisted to localStorage)
+      dispatch(
+        addQuestion({
+          questionIdentifier: newQuestion.questionIdentifier,
+          questionType: newQuestion.type,
+          questionTitle: {
+            english: questionText[Language.ENGLISH] || "",
+            sinhala: questionText[Language.SINHALA] || "",
+            tamil: questionText[Language.TAMIL] || "",
+          },
+          isRequired: newQuestion.required,
+          answerOptions: newQuestionData.answerOptions,
+        })
+      );
+
+      openSnackBar(
+        `Question added successfully! (${questionsCount + 1} total)`,
+        "success",
+        2000
+      );
     },
-    [supportedLanguages]
+    [supportedLanguages, dispatch, questionsCount]
   );
 
   // --- The rest of the component is unchanged ---
@@ -677,6 +848,56 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
   return (
     <Grid container spacing={2} sx={{ fontFamily: "inter" }}>
+      {/* Auto-save Status Indicator */}
+      {questionsCount > 0 && (
+        <Grid item xs={12}>
+          <Box
+            sx={{
+              p: 1.5,
+              backgroundColor: "#e8f5e9",
+              borderRadius: 1,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              border: "1px solid #a5d6a7",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <CheckCircleOutlineIcon sx={{ color: "#2e7d32", fontSize: 20 }} />
+              <Typography variant="body2" fontWeight={500} color="success.dark">
+                💾 {questionsCount} question{questionsCount !== 1 ? "s" : ""}{" "}
+                saved locally
+              </Typography>
+              {lastSaved && (
+                <Typography variant="caption" color="text.secondary">
+                  • Last saved: {new Date(lastSaved).toLocaleTimeString()}
+                </Typography>
+              )}
+            </Box>
+            <Button
+              size="small"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Clear all saved questions? This cannot be undone."
+                  )
+                ) {
+                  dispatch(clearQuestionnaire());
+                  openSnackBar("All saved questions cleared", "info", 2000);
+                }
+              }}
+              sx={{
+                textTransform: "none",
+                color: "error.main",
+                "&:hover": { backgroundColor: "error.lighter" },
+              }}
+            >
+              Clear Saved
+            </Button>
+          </Box>
+        </Grid>
+      )}
+
       <Formik
         initialValues={initialValues}
         validationSchema={validationSchema}
@@ -687,13 +908,16 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           values,
           resetForm,
           setValues,
+          setFieldValue,
           errors,
           touched,
           isSubmitting,
           isValid,
           dirty,
         }) => {
-          const isCreateDisabled = !isValid || !dirty || isSubmitting;
+          // Allow create if: form is valid AND (form is dirty OR has questions from Redux)
+          const hasContent = values.questions.length > 0 || dirty;
+          const isCreateDisabled = !isValid || !hasContent || isSubmitting;
 
           return (
             <>
@@ -733,7 +957,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                         options={languageOptions}
                         activeValue={activeLanguage}
                         onChange={(value) =>
-                          setActiveLanguage(value as Language)
+                          handleLanguageChange(value as Language)
                         }
                       />
                     )}
@@ -764,6 +988,26 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                               touched.survey_title?.[lang] &&
                               errors.survey_title?.[lang]
                             }
+                            onChange={(e: any) => {
+                              // Update Formik
+                              const event =
+                                e as React.ChangeEvent<HTMLInputElement>;
+                              setFieldValue(
+                                `survey_title.${lang}`,
+                                event.target.value
+                              );
+                              // Save to Redux (auto-persisted)
+                              const langCode = LANGUAGE_ENUM_TO_CODE[lang] as
+                                | "en"
+                                | "si"
+                                | "ta";
+                              dispatch(
+                                updateSurveyTitle({
+                                  lang: langCode,
+                                  value: event.target.value,
+                                })
+                              );
+                            }}
                           />
                         </Box>
 
@@ -787,6 +1031,26 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                               touched.description?.[lang] &&
                               errors.description?.[lang]
                             }
+                            onChange={(e: any) => {
+                              // Update Formik
+                              const event =
+                                e as React.ChangeEvent<HTMLInputElement>;
+                              setFieldValue(
+                                `description.${lang}`,
+                                event.target.value
+                              );
+                              // Save to Redux (auto-persisted)
+                              const langCode = LANGUAGE_ENUM_TO_CODE[lang] as
+                                | "en"
+                                | "si"
+                                | "ta";
+                              dispatch(
+                                updateDescription({
+                                  lang: langCode,
+                                  value: event.target.value,
+                                })
+                              );
+                            }}
                           />
                         </Box>
                       </Box>
@@ -1004,7 +1268,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                   }}
                   supportedLanguages={supportedLanguages}
                   activeLanguage={activeLanguage}
-                  onLanguageChange={(language) => setActiveLanguage(language)}
+                  onLanguageChange={handleLanguageChange}
                 />
               </Grid>
             </>
