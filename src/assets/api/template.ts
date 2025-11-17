@@ -2,6 +2,7 @@
 export type template = {
   _id?: string;
   name?: string;
+  primary_color?: string;
   body: {
     design: {
       background: background;
@@ -153,7 +154,8 @@ export const templateJSON = {
     },
     values: {
       title: "User Lifestyle & Preferences Survey",
-      subtitle: "A personalized survey to know your desired technological world",
+      subtitle:
+        "A personalized survey to know your desired technological world",
     },
   },
   questionnaire: {
@@ -218,6 +220,7 @@ export const templateJSON = {
 // Helper function to create a default template
 export const createDefaultTemplate = (): template => ({
   // _id and name will be undefined for new templates, assigned by server
+  primary_color: "#6366f1", // Default primary color
   body: {
     design: {
       background: {
@@ -285,7 +288,8 @@ export const createDefaultTemplate = (): template => ({
     },
     values: {
       title: "User Lifestyle & Preferences Survey",
-      subtitle: "A personalized survey to know your desired technological world",
+      subtitle:
+        "A personalized survey to know your desired technological world",
     },
   },
   questionnaire: {
@@ -367,7 +371,9 @@ export type TemplateWithId = template & {
 };
 
 // Helper function to check if template can be updated
-export const canUpdateTemplate = (template: template): template is TemplateWithId => {
+export const canUpdateTemplate = (
+  template: template
+): template is TemplateWithId => {
   return !!(template._id && template.name);
 };
 
