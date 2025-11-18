@@ -50,6 +50,25 @@ export const Types = {
   INIT_LOGIN_WATCHER: "@auth/INIT_LOGIN_WATCHER", // Pulina
 };
 
+export const PublicTypes = {
+  WEB_INIT_SUCCESS: "@public/WEB_INIT_SUCCESS",
+  WEB_OTP_SUCCESS: "@public/WEB_OTP_SUCCESS",
+};
+
+export function webInitSuccess(values) {
+  return {
+    type: PublicTypes.WEB_INIT_SUCCESS,
+    payload: values,
+  };
+}
+
+export function webOtpSuccess(values) {
+  return {
+    type: PublicTypes.WEB_OTP_SUCCESS,
+    payload: values,
+  };
+}
+
 // Pulina
 // Send OTP to confirm login
 // We need token and OTP code

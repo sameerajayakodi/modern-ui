@@ -17,6 +17,7 @@ type CheckboxGroupWrapperProps = {
   name: string;
   label?: string;
   customHandleChange?: (values: (string | number)[]) => void;
+  primaryColor?: string;
 };
 
 const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
@@ -25,6 +26,7 @@ const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
   disabled,
   checkboxGroup,
   customHandleChange,
+  primaryColor,
 }) => {
   const theme = useTheme();
   const { setFieldValue } = useFormikContext();
@@ -50,7 +52,7 @@ const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
   //   }, [field.value]);
 
   const handleChange = (value: string | number) => {
-    let defaultValues = field.value?.default || [];
+    // let defaultValues = field.value?.default || [];
 
     // if (value === "none") {
     //   if (defaultValues.length === 1 && defaultValues[0] === "none") {
@@ -68,9 +70,9 @@ const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
 
     // If any other value is selected, remove "none" if present
 
-    let updatedValue = defaultValues.includes(value)
-      ? defaultValues.filter((v) => v !== value)
-      : [...defaultValues.filter((v) => v !== "none"), value];
+    // let updatedValue = defaultValues.includes(value)
+    //   ? defaultValues.filter((v) => v !== value)
+    //   : [...defaultValues.filter((v) => v !== "none"), value];
 
     // if (updatedValue.includes("<other>")) {
     //   setShowOtherInput(true);
@@ -79,9 +81,16 @@ const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
     //   setShowOtherInput(false);
     // }
 
-    setFieldValue(name, { default: updatedValue });
+    let updatedValues = field.value || [];
+    if (updatedValues.includes(value)) {
+      updatedValues = updatedValues.filter((v: string | number) => v !== value);
+    } else {
+      updatedValues = [...updatedValues, value];
+    }
 
-    customHandleChange && customHandleChange(updatedValue);
+    setFieldValue(name, updatedValues);
+
+    customHandleChange && customHandleChange(updatedValues);
   };
 
   const configFormControl: any = {};
@@ -102,9 +111,9 @@ const ListCheckboxGroup: React.FC<CheckboxGroupWrapperProps> = ({
                 checked={field.value?.default?.includes(checkbox.value)}
                 onChange={() => handleChange(checkbox.value)}
                 sx={{
-                  color: theme.palette.primary.main,
+                  color: primaryColor || theme.palette.primary.main,
                   "&.Mui-checked": {
-                    color: theme.palette.primary.main,
+                    color: primaryColor || theme.palette.primary.main,
                   },
                 }}
                 // disabled={

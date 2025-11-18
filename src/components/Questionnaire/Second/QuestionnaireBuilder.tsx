@@ -808,11 +808,13 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         receivedFormData?.questionnaire_name || "New Questionnaire",
       survey_title: mapLanguageObjectToCodeFormat(formData.survey_title),
       description: mapLanguageObjectToCodeFormat(formData.description),
+
       distribution_mediums: receivedFormData?.distribution_medium || [
         "WHATSAPP",
       ],
       supported_languages: languageCodes,
       template_id: "68c29669868c9c2693fb91a2",
+
       questions: transformedQuestions,
     };
 
