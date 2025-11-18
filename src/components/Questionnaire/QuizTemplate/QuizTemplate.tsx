@@ -1151,7 +1151,7 @@ const QuizTemplateEditor: React.FC = () => {
 
   return (
     <Box sx={{ maxWidth: "100%", margin: "auto", p: 3 }}>
-      <Typography variant="h4" gutterBottom sx={{ mb: 1 }}>
+      <Typography variant="h4" gutterBottom sx={{ mb: 3 }}>
         Quiz Template Editor
       </Typography>
 
@@ -1272,9 +1272,7 @@ const QuizTemplateEditor: React.FC = () => {
               {/* Primary Color Section */}
               <Accordion defaultExpanded>
                 <AccordionSummary expandIcon={<ExpandMore />}>
-                  <Typography>
-                    Primary Color
-                  </Typography>
+                  <Typography>Primary Color</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                   <Box sx={{ mb: 2 }}>
@@ -1286,7 +1284,7 @@ const QuizTemplateEditor: React.FC = () => {
                       This color will be used for question numbers, question
                       card borders, and selected radio/checkbox options
                     </Typography> */}
-                     
+
                     <FormikColorPicker
                       label="Primary Color"
                       value={templateData.primary_color || "#6366f1"}

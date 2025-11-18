@@ -7,8 +7,8 @@ import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import XIcon from "@mui/icons-material/X";
 import { gridSpacing } from "../../store/constants";
 import { useTheme } from "@mui/material/styles";
-import site_landing_light from "../../assets/images/zmessanger_light_logo.png";
-import site_landing_dark from "../../assets/images/zmessenger_dark_logo.png";
+import site_landing_light from "../../assets/images/adgree.png";
+import site_landing_dark from "../../assets/images/adgree.png";
 
 const AuthFooter = () => {
   const theme = useTheme();
@@ -47,7 +47,7 @@ const AuthFooter = () => {
                 component="img"
                 alt=""
                 src={theme.palette.mode === "light" ? site_landing_light : site_landing_dark}
-                sx={{ height: 40 }}
+                sx={{ height: 60 }}
               />
             </Link>
           </Grid>
@@ -55,7 +55,7 @@ const AuthFooter = () => {
             <Grid container direction="row" justifyContent="flex-end" alignItems="center" spacing={gridSpacing}>
               <Grid item>
                 <Link href="#" underline="hover">
-                  <Typography variant="subtitle1" color="primary">
+                  <Typography variant="subtitle1" color="primary"> 
                     Privacy Policy
                   </Typography>
                 </Link>
