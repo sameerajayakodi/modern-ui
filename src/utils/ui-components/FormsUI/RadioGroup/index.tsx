@@ -5,7 +5,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormControl from "@mui/material/FormControl";
 import FormLabel from "@mui/material/FormLabel";
 import { useField, useFormikContext } from "formik";
-import { FormHelperText, useTheme } from "@mui/material";
+import { FormHelperText, useTheme, SxProps, Theme } from "@mui/material";
 
 type RadioGroupWrapperProps = {
   radioGroup: { label: string; value: string | number }[];
@@ -13,6 +13,7 @@ type RadioGroupWrapperProps = {
   name: string;
   label: string;
   customHandleChange?: (e: string | number) => void;
+  primaryColor?: string;
 };
 
 const RadioGroupWrapper: React.FC<RadioGroupWrapperProps> = ({
@@ -55,9 +56,9 @@ const RadioGroupWrapper: React.FC<RadioGroupWrapperProps> = ({
             control={
               <Radio
                 sx={{
-                  color: theme.palette.primary.main,
+                  color: otherProps.primaryColor || theme.palette.primary.main,
                   "&.Mui-checked": {
-                    color: theme.palette.primary.main,
+                    color: otherProps.primaryColor || theme.palette.primary.main,
                   },
                 }}
               />
