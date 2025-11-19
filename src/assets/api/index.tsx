@@ -126,8 +126,37 @@ export const startQuestionnaire = (formData: any) => {
   return api.post(`/responses/start`, formData);
 };
 
-export const getQuestionnaires = () => {
-  return api.get("/questionnaires");
+export const getQuestionnaires = (formData?: {
+  status?: string;
+  search?: string;
+  period?: string;
+  page?: number;
+  limit?: number;
+}) => {
+  const params: any = {};
+  if (formData?.status) {
+    params.status = formData.status;
+  }
+  if (formData?.search) {
+    params.search = formData.search;
+  }
+  if (formData?.period) {
+    params.period = formData.period;
+  }
+  if (formData?.page) {
+    params.page = Number(formData.page);
+  }
+  if (formData?.limit) {
+    params.limit = Number(formData.limit);
+  }
+  return api.get("/questionnaires", { params });
+};
+
+export const updateQuestionnaireStatus = (
+  id: string,
+  formData: { status: string }
+) => {
+  return api.patch(`/questionnaires/${id}/status`, formData);
 };
 
 export const initiateQuestionnaire = (formData: {

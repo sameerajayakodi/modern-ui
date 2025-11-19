@@ -3,6 +3,7 @@ import { template, templateStyle } from "../api/template";
 
 export const TemplateService = {
   getTemplates,
+  getTemplateById,
   saveTemplate,
   updateTemplate,
   deleteTemplate,
@@ -472,6 +473,33 @@ async function getTemplates() {
     };
   }
 }
+
+//get template by id
+async function getTemplateById(id: string) {
+  try {
+    const response = await api.getTemplateById(id);
+    const apiResponse = response.data;
+
+    if (apiResponse.status === "success" && apiResponse.data) {
+      const template = transformApiTemplateToTemplate(apiResponse.data);
+      return {
+        isSuccess: true,
+        data: template,
+      };
+    } else {
+      return {
+        isSuccess: false,
+        error: apiResponse.comment || "Failed to fetch template",
+      };
+    }
+  } catch (error: any) {
+    return {
+      isSuccess: false,
+      error: error?.message || "Network error occurred while fetching template",
+    };
+  }
+}
+
 async function saveTemplate(templateData: template, name: string) {
   try {
     // Add name to template data and transform to API format
