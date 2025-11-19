@@ -1,27 +1,43 @@
+import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import PauseCircleOutlineIcon from "@mui/icons-material/PauseCircleOutline";
+import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 import SearchIcon from "@mui/icons-material/Search";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import {
+  Alert,
   Box,
   Button,
   ButtonGroup,
   Card,
   CardContent,
-  Chip,
+  CircularProgress,
   FormControl,
   IconButton,
   InputAdornment,
   InputLabel,
   LinearProgress,
+  ListItemIcon,
+  ListItemText,
+  Menu,
   MenuItem,
   Select,
+  Snackbar,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { DataGrid, GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { tableData as defaultTableData } from "../Dashboard/AdminDashboard/data/dashboardData";
+import {
+  getQuestionnaires,
+  QuestionnaireFilters,
+  QuestionnaireListItem,
+  updateQuestionnaireStatus,
+} from "../../assets/_services/questionnaire-service";
 
 interface TableRowData {
   id: string;
@@ -34,34 +50,206 @@ interface TableRowData {
 }
 
 interface QuestionnaireTableProps {
-  tableData: TableRowData[];
+  tableData?: TableRowData[];
 }
 
 function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
   const navigate = useNavigate();
-  const tableData = propTableData || defaultTableData;
-  const [period, setPeriod] = useState<"weekly" | "monthly" | "yearly">(
+  const [period, setPeriod] = useState<"weekly" | "monthly" | "annually">(
     "monthly"
   );
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED"
+  >("all");
+  const [questionnaires, setQuestionnaires] = useState<QuestionnaireListItem[]>(
+    []
+  );
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 10,
+    total: 0,
+  });
+  const [statusMenuAnchor, setStatusMenuAnchor] = useState<null | HTMLElement>(
+    null
+  );
+  const [selectedQuestionnaire, setSelectedQuestionnaire] = useState<{
+    id: string;
+    status: string;
+  } | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
+  // Get icon for status
+  const getStatusIcon = (status: string) => {
+    const icons: Record<string, JSX.Element> = {
+      ACTIVE: <PlayCircleOutlineIcon fontSize="small" />,
+      PAUSED: <PauseCircleOutlineIcon fontSize="small" />,
+      COMPLETED: <CheckCircleOutlineIcon fontSize="small" />,
+      ARCHIVED: <ArchiveOutlinedIcon fontSize="small" />,
+    };
+    return icons[status] || null;
+  };
+
+  // Fetch questionnaires from API
+  useEffect(() => {
+    fetchQuestionnaires();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [period, statusFilter, searchTerm, pagination.page, pagination.pageSize]);
+
+  const fetchQuestionnaires = async () => {
+    setLoading(true);
+    try {
+      const filters: QuestionnaireFilters = {
+        page: pagination.page,
+        limit: pagination.pageSize,
+      };
+
+      if (statusFilter !== "all") {
+        filters.status = statusFilter;
+      }
+
+      if (searchTerm.trim()) {
+        filters.search = searchTerm.trim();
+      }
+
+      if (period) {
+        filters.period = period;
+      }
+
+      const response = await getQuestionnaires(filters);
+
+      if (response.isSuccess && response.data) {
+        setQuestionnaires(response.data.data.questionnaires);
+        setPagination((prev) => ({
+          ...prev,
+          total: response.data!.data.pagination.total_count,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching questionnaires:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Convert API data to table format
+  const tableData = useMemo(() => {
+    return questionnaires.map((q) => ({
+      id: q.questionnaire_id,
+      name: q.questionnaire_name,
+      questionnaireId: q.trigger_code,
+      responses: q.total_responses,
+      completion: q.completion_percentage,
+      status: q.status,
+      createdDate: new Date(q.createdAt).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }),
+    }));
+  }, [questionnaires]);
 
   const statusOptions = useMemo(
-    () => Array.from(new Set(tableData.map((row) => row.status))),
-    [tableData]
+    () => [
+      { label: "All Statuses", value: "all" },
+      { label: "Draft", value: "DRAFT" },
+      { label: "Active", value: "ACTIVE" },
+      { label: "Paused", value: "PAUSED" },
+      { label: "Completed", value: "COMPLETED" },
+      { label: "Archived", value: "ARCHIVED" },
+    ],
+    []
   );
 
-  const referenceDate = useMemo(() => {
-    const timestamps = tableData
-      .map((row) => new Date(row.createdDate).getTime())
-      .filter((time) => !Number.isNaN(time));
+  // Status transition rules from backend
+  const getAvailableStatusTransitions = (
+    currentStatus: string
+  ): Array<{ label: string; value: string }> => {
+    const transitions: Record<string, string[]> = {
+      DRAFT: ["ACTIVE", "ARCHIVED"],
+      ACTIVE: ["PAUSED", "COMPLETED", "ARCHIVED"],
+      PAUSED: ["ACTIVE", "ARCHIVED"],
+      COMPLETED: ["ARCHIVED"],
+      ARCHIVED: [],
+    };
 
-    if (!timestamps.length) {
-      return new Date();
-    }
+    const availableStatuses = transitions[currentStatus] || [];
+    const statusLabels: Record<string, string> = {
+      DRAFT: "Draft",
+      ACTIVE: "Active",
+      PAUSED: "Paused",
+      COMPLETED: "Completed",
+      ARCHIVED: "Archived",
+    };
 
-    return new Date(Math.max(...timestamps));
-  }, [tableData]);
+    return availableStatuses.map((status) => ({
+      label: statusLabels[status],
+      value: status,
+    }));
+  };
+
+  // Get status styling
+  const getStatusStyle = (status: string) => {
+    const styles: Record<
+      string,
+      {
+        backgroundColor: string;
+        color: string;
+        hoverBg: string;
+        border: string;
+      }
+    > = {
+      DRAFT: {
+        backgroundColor: "#fff9c4",
+        color: "#ff9100ff",
+        hoverBg: "#fff59d",
+        border: "1px solid #F9A825",
+      },
+      ACTIVE: {
+        backgroundColor: "#e8f5e9",
+        color: "#4CAF50",
+        hoverBg: "#c8e6c9",
+        border: "1px solid #4CAF50",
+      },
+      PAUSED: {
+        backgroundColor: "#ffe0b2",
+        color: "#ff2424ff",
+        hoverBg: "#ffcc80",
+        border: "1px solid #FF6F00",
+      },
+      COMPLETED: {
+        backgroundColor: "#e3f2fd",
+        color: "#0400f1ff",
+        hoverBg: "#bbdefb",
+        border: "1px solid #2196F3",
+      },
+      ARCHIVED: {
+        backgroundColor: "#f5f5f5",
+        color: "#757575",
+        hoverBg: "#eeeeee",
+        border: "1px solid #757575",
+      },
+    };
+
+    return (
+      styles[status] || {
+        backgroundColor: "#f5f5f5",
+        color: "#9e9e9e",
+        hoverBg: "#f5f5f5",
+        border: "1px solid #9e9e9e",
+      }
+    );
+  };
 
   const handleRowClick = (row: TableRowData) => {
     navigate("/reports/questionnaire-detail", {
@@ -75,8 +263,101 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     });
   };
 
-  const handlePeriodChange = (value: "weekly" | "monthly" | "yearly") => {
+  const handlePeriodChange = (value: "weekly" | "monthly" | "annually") => {
     setPeriod(value);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleStatusChange = (value: string) => {
+    setStatusFilter(
+      value as "all" | "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED"
+    );
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setPeriod("monthly");
+    setPagination({ page: 1, pageSize: 10, total: 0 });
+  };
+
+  const handleStatusClick = (
+    event: React.MouseEvent<HTMLElement>,
+    questionnaireId: string,
+    currentStatus: string
+  ) => {
+    event.stopPropagation();
+    setSelectedQuestionnaire({ id: questionnaireId, status: currentStatus });
+    setStatusMenuAnchor(event.currentTarget);
+  };
+
+  const handleStatusMenuClose = () => {
+    setStatusMenuAnchor(null);
+    setSelectedQuestionnaire(null);
+  };
+
+  const handleSnackbarClose = () => {
+    setSnackbar((prev) => ({ ...prev, open: false }));
+  };
+
+  const handleStatusUpdate = async (
+    newStatus: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED"
+  ) => {
+    if (!selectedQuestionnaire) return;
+
+    setUpdatingStatus(true);
+    try {
+      const response = await updateQuestionnaireStatus(
+        selectedQuestionnaire.id,
+        newStatus
+      );
+
+      if (response.isSuccess && response.data) {
+        // Update the local state immediately for better UX
+        setQuestionnaires((prev) =>
+          prev.map((q) =>
+            q.questionnaire_id === selectedQuestionnaire.id
+              ? { ...q, status: response.data.data.current_status }
+              : q
+          )
+        );
+
+        // Show success message from the response
+        setSnackbar({
+          open: true,
+          message:
+            response.data.comment ||
+            `Questionnaire status updated to ${newStatus}`,
+          severity: "success",
+        });
+
+        handleStatusMenuClose();
+        // Optionally refresh from server
+        // fetchQuestionnaires();
+      } else {
+        console.error("Failed to update status:", response.error);
+        setSnackbar({
+          open: true,
+          message: response.error || "Failed to update status",
+          severity: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error updating status:", error);
+      setSnackbar({
+        open: true,
+        message: "An error occurred while updating the status",
+        severity: "error",
+      });
+    } finally {
+      setUpdatingStatus(false);
+    }
   };
 
   const columns: GridColDef[] = [
@@ -93,9 +374,11 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     },
     {
       field: "questionnaireId",
-      headerName: "Questionnaire ID",
+      headerName: "Trigger Code",
       flex: 1,
       minWidth: 140,
+      headerAlign: "right",
+      align: "right",
     },
     {
       field: "responses",
@@ -116,24 +399,43 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
       headerName: "Completion %",
       flex: 1,
       minWidth: 160,
+      headerAlign: "center",
+      align: "center",
       type: "number",
       renderCell: (params: GridRenderCellParams) => (
-        <Box display="flex" alignItems="center" gap={1.5}>
+        <Box
+          display="flex"
+          flexDirection="row"
+          alignItems="center"
+          justifyContent="center"
+          gap={1}
+          sx={{ width: "100%", py: 0.5 }}
+        >
           <LinearProgress
             variant="determinate"
             value={Number(params.value) || 0}
             sx={{
-              width: 70,
-              height: 6,
-              borderRadius: 3,
+              width: "100%",
+              maxWidth: 100,
+              height: 8,
+              borderRadius: 4,
               backgroundColor: "#e0e0e0",
               "& .MuiLinearProgress-bar": {
                 backgroundColor: "#4CAF50",
-                borderRadius: 3,
+                borderRadius: 4,
               },
             }}
           />
-          <Typography variant="body2" fontWeight={500} sx={{ minWidth: 35 }}>
+          <Typography
+            variant="body2"
+            fontWeight={600}
+            sx={{
+              color: "text.primary",
+              fontSize: "0.75rem",
+              textAlign: "center",
+              minWidth: 35,
+            }}
+          >
             {params.value}%
           </Typography>
         </Box>
@@ -142,27 +444,81 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     {
       field: "status",
       headerName: "Status",
+      headerAlign: "right",
+      align: "right",
       flex: 1,
-      minWidth: 130,
-      renderCell: (params: GridRenderCellParams) => (
-        <Chip
-          label={params.value as string}
-          size="small"
-          sx={{
-            backgroundColor: "#e8f5e9",
-            color: "#4CAF50",
-            fontWeight: 500,
-            fontSize: "0.75rem",
-          }}
-        />
-      ),
+      minWidth: 150,
+      renderCell: (params: GridRenderCellParams) => {
+        const statusStyle = getStatusStyle(params.value as string);
+        const hasTransitions =
+          getAvailableStatusTransitions(params.value as string).length > 0;
+
+        return (
+          <Tooltip
+            title={
+              hasTransitions ? "Click to change status" : "No actions available"
+            }
+            arrow
+            placement="top"
+          >
+            <Box
+              onClick={(event) => {
+                if (hasTransitions) {
+                  handleStatusClick(
+                    event,
+                    params.row.id,
+                    params.value as string
+                  );
+                }
+              }}
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 0.5,
+                cursor: hasTransitions ? "pointer" : "default",
+                padding: "4px 8px",
+                borderRadius: "16px",
+                backgroundColor: statusStyle.backgroundColor,
+                border: statusStyle.border,
+                transition: "all 0.2s ease-in-out",
+                "&:hover": {
+                  backgroundColor: hasTransitions
+                    ? statusStyle.hoverBg
+                    : statusStyle.backgroundColor,
+                },
+              }}
+            >
+              <Typography
+                variant="body2"
+                sx={{
+                  color: statusStyle.color,
+                  fontWeight: 600,
+                  fontSize: "0.75rem",
+                  textTransform: "capitalize",
+                }}
+              >
+                {params.value as string}
+              </Typography>
+              {hasTransitions && (
+                <ExpandMoreIcon
+                  sx={{
+                    fontSize: "16px",
+                    color: statusStyle.color,
+                  }}
+                />
+              )}
+            </Box>
+          </Tooltip>
+        );
+      },
     },
     {
       field: "createdDate",
       headerName: "Created Date",
+      headerAlign: "right",
+      align: "right",
       flex: 1,
       minWidth: 160,
-      valueGetter: (params) => new Date(params.value as string),
       renderCell: (params: GridRenderCellParams) => (
         <Typography variant="body2" color="text.secondary">
           {params.row.createdDate}
@@ -173,6 +529,8 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
       field: "actions",
       headerName: "Actions",
       flex: 0.7,
+      headerAlign: "right",
+      align: "right",
       minWidth: 120,
       sortable: false,
       filterable: false,
@@ -196,35 +554,6 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     },
   ];
 
-  const filteredRows = useMemo(() => {
-    const searchValue = searchTerm.trim().toLowerCase();
-
-    return tableData.filter((row) => {
-      const matchesSearch =
-        !searchValue ||
-        row.name.toLowerCase().includes(searchValue) ||
-        row.questionnaireId.toLowerCase().includes(searchValue);
-
-      const matchesStatus =
-        statusFilter === "all" || row.status === statusFilter;
-
-      const created = new Date(row.createdDate);
-      const diffDays =
-        (referenceDate.getTime() - created.getTime()) / (1000 * 60 * 60 * 24);
-
-      let matchesPeriod = true;
-      if (period === "weekly") {
-        matchesPeriod = diffDays <= 7;
-      } else if (period === "monthly") {
-        matchesPeriod = diffDays <= 31;
-      } else if (period === "yearly") {
-        matchesPeriod = diffDays <= 365;
-      }
-
-      return matchesSearch && matchesStatus && matchesPeriod;
-    });
-  }, [tableData, period, referenceDate, searchTerm, statusFilter]);
-
   return (
     <Card sx={{ boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
       <CardContent>
@@ -236,20 +565,18 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         >
           <Box>
             <Typography variant="h6" fontWeight="600" sx={{ mb: 0.5 }}>
-              Response Trends
+              Questionnaire Reports
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Monthly response volume over time
+              View and analyze questionnaire responses
             </Typography>
           </Box>
           <ButtonGroup variant="outlined" size="small">
-            {(
-              [
-                { label: "Weekly", value: "weekly" },
-                { label: "Monthly", value: "monthly" },
-                { label: "Yearly", value: "yearly" },
-              ] as const
-            ).map((option) => (
+            {[
+              { label: "Weekly", value: "weekly" as const },
+              { label: "Monthly", value: "monthly" as const },
+              { label: "Annually", value: "annually" as const },
+            ].map((option) => (
               <Button
                 key={option.value}
                 onClick={() => handlePeriodChange(option.value)}
@@ -276,9 +603,9 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         <Box display="flex" flexWrap="wrap" gap={2} alignItems="center" mb={2}>
           <TextField
             size="small"
-            placeholder="Search by name or ID"
+            placeholder="Search by name or trigger code"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => handleSearchChange(event.target.value)}
             sx={{
               width: { xs: "100%", sm: 260 },
               "& .MuiOutlinedInput-root": {
@@ -299,12 +626,11 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
             <Select
               label="Status"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => handleStatusChange(event.target.value)}
             >
-              <MenuItem value="all">All Statuses</MenuItem>
               {statusOptions.map((status) => (
-                <MenuItem key={status} value={status}>
-                  {status}
+                <MenuItem key={status.value} value={status.value}>
+                  {status.label}
                 </MenuItem>
               ))}
             </Select>
@@ -315,28 +641,47 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           <Button
             variant="outlined"
             size="small"
-            onClick={() => {
-              setSearchTerm("");
-              setStatusFilter("all");
-              setPeriod("monthly");
-            }}
+            onClick={handleResetFilters}
             sx={{ textTransform: "none" }}
           >
             Reset Filters
           </Button>
         </Box>
 
-        <Box sx={{ width: "100%", height: 560 }}>
+        <Box sx={{ width: "100%", height: 560, position: "relative" }}>
+          {loading && (
+            <Box
+              sx={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "rgba(255, 255, 255, 0.7)",
+                zIndex: 1,
+              }}
+            >
+              <CircularProgress />
+            </Box>
+          )}
           <DataGrid
-            rows={filteredRows}
+            rows={tableData}
             columns={columns}
-            initialState={{
-              pagination: {
-                paginationModel: { pageSize: 10 },
-              },
-              sorting: {
-                sortModel: [{ field: "createdDate", sort: "desc" }],
-              },
+            rowCount={pagination.total}
+            paginationMode="server"
+            paginationModel={{
+              page: pagination.page - 1,
+              pageSize: pagination.pageSize,
+            }}
+            onPaginationModelChange={(model) => {
+              setPagination((prev) => ({
+                ...prev,
+                page: model.page + 1,
+                pageSize: model.pageSize,
+              }));
             }}
             pageSizeOptions={[5, 10, 25, 50]}
             disableRowSelectionOnClick
@@ -361,6 +706,81 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           />
         </Box>
       </CardContent>
+
+      <Menu
+        anchorEl={statusMenuAnchor}
+        open={Boolean(statusMenuAnchor)}
+        onClose={handleStatusMenuClose}
+        PaperProps={{
+          elevation: 3,
+          sx: {
+            minWidth: 200,
+            mt: 1,
+            borderRadius: 2,
+            "& .MuiMenuItem-root": {
+              py: 1.5,
+              px: 2,
+              borderRadius: 1,
+              mx: 0.5,
+              my: 0.25,
+            },
+          },
+        }}
+      >
+        {updatingStatus ? (
+          <MenuItem disabled>
+            <ListItemIcon>
+              <CircularProgress size={20} />
+            </ListItemIcon>
+            <ListItemText>Updating...</ListItemText>
+          </MenuItem>
+        ) : (
+          selectedQuestionnaire &&
+          getAvailableStatusTransitions(selectedQuestionnaire.status).map(
+            (transition) => (
+              <MenuItem
+                key={transition.value}
+                onClick={() =>
+                  handleStatusUpdate(
+                    transition.value as
+                      | "DRAFT"
+                      | "ACTIVE"
+                      | "PAUSED"
+                      | "COMPLETED"
+                      | "ARCHIVED"
+                  )
+                }
+                sx={{
+                  "&:hover": {
+                    backgroundColor: getStatusStyle(transition.value).hoverBg,
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 30 }}>
+                  {getStatusIcon(transition.value)}
+                </ListItemIcon>
+                <ListItemText>{transition.label}</ListItemText>
+              </MenuItem>
+            )
+          )
+        )}
+      </Menu>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={handleSnackbarClose}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+      >
+        <Alert
+          onClose={handleSnackbarClose}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Card>
   );
 }

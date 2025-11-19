@@ -253,9 +253,127 @@ async function startQuestionnaire(
   }
 }
 
+export interface QuestionnaireListItem {
+  questionnaire_id: string;
+  questionnaire_name: string;
+  trigger_code: string;
+  total_responses: number;
+  completion_percentage: number;
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED";
+  createdAt: string;
+}
+
+export interface QuestionnaireListResponse {
+  status: string;
+  comment: string;
+  data: {
+    questionnaires: QuestionnaireListItem[];
+    pagination: {
+      page: number;
+      total_pages: number;
+      total_count: number;
+      limit: number;
+      has_next_page: boolean;
+      has_prev_page: boolean;
+    };
+  };
+  suc_code: number;
+}
+
+export interface QuestionnaireFilters {
+  status?: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED";
+  search?: string;
+  period?: "weekly" | "monthly" | "annually";
+  page?: number;
+  limit?: number;
+}
+
+async function getQuestionnaires(filters?: QuestionnaireFilters): Promise<{
+  isSuccess: boolean;
+  error?: string;
+  data?: QuestionnaireListResponse;
+}> {
+  try {
+    const response = await api.getQuestionnaires(filters);
+    return {
+      isSuccess: true,
+      data: response.data,
+    };
+  } catch (error: any) {
+    if (error?.response?.status === 401) {
+      return {
+        isSuccess: false,
+        error: "Authentication required. Please log in again.",
+      };
+    } else if (error?.response?.data?.comment) {
+      return {
+        isSuccess: false,
+        error: error.response.data.comment,
+      };
+    } else {
+      return {
+        isSuccess: false,
+        error: error?.message || "Failed to retrieve questionnaires",
+      };
+    }
+  }
+}
+
+export interface UpdateQuestionnaireStatusRequest {
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED";
+}
+
+export interface UpdateQuestionnaireStatusResponse {
+  status: string;
+  comment: string;
+  data: {
+    questionnaire_id: string;
+    status: string;
+    updated_at: string;
+  };
+  suc_code: number;
+}
+
+async function updateQuestionnaireStatus(
+  id: string,
+  status: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED"
+): Promise<{
+  isSuccess: boolean;
+  error?: string;
+  data?: UpdateQuestionnaireStatusResponse;
+}> {
+  try {
+    const response = await api.updateQuestionnaireStatus(id, { status });
+    return {
+      isSuccess: true,
+      data: response.data,
+    };
+  } catch (error: any) {
+    if (error?.response?.status === 401) {
+      return {
+        isSuccess: false,
+        error: "Authentication required. Please log in again.",
+      };
+    } else if (error?.response?.data?.comment) {
+      return {
+        isSuccess: false,
+        error: error.response.data.comment,
+      };
+    } else {
+      return {
+        isSuccess: false,
+        error: error?.message || "Failed to update questionnaire status",
+      };
+    }
+  }
+}
+
 export {
   createQuestionnaire,
   deleteQuestionnaireById,
   getQuestionnaireById,
+  getQuestionnaires,
+  startQuestionnaire,
   updateQuestionnaireById,
+  updateQuestionnaireStatus,
 };
