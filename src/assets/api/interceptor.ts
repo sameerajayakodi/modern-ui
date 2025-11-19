@@ -1,5 +1,9 @@
 import axios from "axios";
-import { getLogout, getState, setRedirectPath } from "../../redux/actions/actions";
+import {
+  getLogout,
+  getState,
+  setRedirectPath,
+} from "../../redux/actions/actions";
 import { openErrorDialog } from "../../utils/ui-components/pop-ups/ErrorDialog";
 
 let store;
@@ -17,6 +21,11 @@ const interceptor = axios.create({
 
 interceptor.interceptors.request.use(
   (req) => {
+    // Don't override Authorization header if it's already set (e.g., for OTP verification)
+    if (req.headers["Authorization"]) {
+      return req;
+    }
+
     const state = store?.getState();
     if (state?.auth?.authData) {
       try {

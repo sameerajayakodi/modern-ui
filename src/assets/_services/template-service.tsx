@@ -314,6 +314,10 @@ const transformApiTemplateToTemplate = (apiTemplate: any): template => {
 
 //! Function to transform template to API format
 const transformTemplateToApiFormat = (templateData: template) => {
+  console.log(
+    "Transforming template to API format, primary_color:",
+    templateData.primary_color
+  );
   const apiTemplate: any = {
     name: templateData.name,
     primary_color: templateData.primary_color, // Include primary_color for API

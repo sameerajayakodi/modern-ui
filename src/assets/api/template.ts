@@ -80,10 +80,10 @@ export type image = {
 };
 
 export enum templateStyle {
-  Type1 = "type1",
-  Type2 = "type2",
-  Type3 = "type3",
-  Type4 = "type4",
+  Type1 = "type 1",
+  Type2 = "type 2",
+  Type3 = "type 3",
+  Type4 = "type 4",
 }
 
 export const templateJSON = {

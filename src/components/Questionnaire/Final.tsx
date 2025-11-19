@@ -1,11 +1,21 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { alpha, Avatar, Box, Button, Grid, GridProps, LinearProgress, Typography, useTheme } from "@mui/material";
+import {
+  alpha,
+  Avatar,
+  Box,
+  Button,
+  Grid,
+  GridProps,
+  LinearProgress,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { template, templateStyle } from "../../assets/api/template";
 import MainCard from "../../utils/ui-components/MainCard";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
-import { getQuestionnaireById, getTemplateById, submitWebResponse } from "../../assets/api";
+import { useParams, useLocation } from "react-router-dom";
+import { getTemplateById, submitWebResponse } from "../../assets/api";
 import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
 import RadioGroupWrapper from "../../utils/ui-components/FormsUI/RadioGroup";
 import { Form, Formik } from "formik";
@@ -426,24 +436,22 @@ const values = {
 
 function FinalView() {
   const theme: any = useTheme();
+  const location = useLocation();
 
   const { questionnaireId } = useParams<{ questionnaireId: string }>(); // Get from URL path
   console.log(questionnaireId);
-  // const templateId = "68c29669868c9c2693fb91a2"; // Example template ID
 
-  // const templateData = useQuery({
-  //   queryKey: ["get-template"],
-  //   queryFn: () => getTemplateById(templateId),
-  //   select: (res) => res.data.data,
-  // });
+  // Check if questionnaire data was passed via navigation state
+  const navigationData = location.state as {
+    questionnaireData?: any;
+    responseId?: string;
+  } | null;
 
-  const webQuestionnaire = useQuery({
-    queryKey: ["get-web-questionnaire"],
-    queryFn: () => getQuestionnaireById(questionnaireId || ""),
-    select: (res) => res.data.data,
-  });
-
-  const { data: questionnaire, isFetching } = webQuestionnaire;
+  // Use navigation data if available, otherwise fall back to sample data
+  const questionnaire =
+    navigationData?.questionnaireData || questionnaireSample.data;
+  const isLoading = false;
+  const isError = false;
   const template = questionnaire?.template_id;
   const supported_languages = questionnaire?.supported_languages || [];
 
@@ -451,7 +459,7 @@ function FinalView() {
   // const { supported_languages } = questionnaireSample.data;
 
   // Primary color
-  const primaryColor = template?.primary_color;
+  const primaryColor = (template as any)?.primary_color || "#e596b3ff";
 
   // Body styling
   const Bimage = null;
@@ -486,17 +494,22 @@ function FinalView() {
     const session_id = questionnaire?._id; // Replace with actual session ID source
 
     // Transform values object into answers array
-    const answers = Object.entries(values).map(([question_identifier, answer]) => ({
-      question_identifier,
-      answer: typeof answer === "object" && Array.isArray(answer) ? answer.join(",") : answer?.toString(),
-    }));
+    const answers = Object.entries(values).map(
+      ([question_identifier, answer]) => ({
+        question_identifier,
+        answer:
+          typeof answer === "object" && Array.isArray(answer)
+            ? answer.join(",")
+            : answer?.toString(),
+      })
+    );
 
     const formData = {
       answers: answers,
     };
 
     const data = {
-      response_id: "6916f27b5dbe3deb3a0b6a72",
+      response_id: navigationData?.responseId || "6916f27b5dbe3deb3a0b6a72",
       formData,
     };
 
@@ -509,13 +522,13 @@ function FinalView() {
     });
   };
 
-  return isFetching ? (
+  return isLoading || isError || !questionnaire ? (
     <LinearProgress />
   ) : (
     <Grid
       container
       sx={{
-        backgroundColor: Bbg?.gradient === "true" ? undefined : Bbg?.bgColor1,
+        backgroundColor: Bbg?.gradient ? undefined : Bbg?.bgColor1,
         opacity: 1,
         height: "100%",
       }}
@@ -640,7 +653,10 @@ function FinalView() {
           {/* Questionnaire */}
           <Grid container spacing={2} sx={{ mt: 2, mb: 4 }}>
             <Grid item xs={12} rowSpacing={2}>
-              <Formik initialValues={{}} onSubmit={(values: any) => handleSubmit(values)}>
+              <Formik
+                initialValues={{}}
+                onSubmit={(values: any) => handleSubmit(values)}
+              >
                 <Form>
                   {questionnaire.questions
                     .sort((a, b) => a.order_index - b.order_index)
@@ -648,10 +664,17 @@ function FinalView() {
                       console.log(primaryColor);
                       return (
                         <QuestionCard key={q._id} primaryColor={primaryColor}>
-                          <Grid container item columnGap={{ xs: 2, md: 4 }} wrap="nowrap">
+                          <Grid
+                            container
+                            item
+                            columnGap={{ xs: 2, md: 4 }}
+                            wrap="nowrap"
+                          >
                             <Grid item>
                               <QuestionNumber primaryColor={primaryColor}>
-                                <p style={{ color: "#ffffff" }}>{q.order_index}</p>
+                                <p style={{ color: "#ffffff" }}>
+                                  {q.order_index}
+                                </p>
                               </QuestionNumber>
                             </Grid>
                             <Grid item>
@@ -684,7 +707,11 @@ function FinalView() {
                             mt={1}
                           >
                             {/* Render Input according to Question Type */}
-                            {renderInputByType(q, supported_languages, primaryColor)}
+                            {renderInputByType(
+                              q,
+                              supported_languages,
+                              primaryColor
+                            )}
                           </Grid>
                         </QuestionCard>
                       );
@@ -833,21 +860,21 @@ function FinalView() {
 export default FinalView;
 
 const HeaderPresets: Record<string, Partial<GridProps>> = {
-  type1: {
+  "type 1": {
     alignItems: "flex-start",
     justifyContent: "space-between",
   },
-  type2: {
+  "type 2": {
     alignItems: "flex-start",
     justifyContent: "space-between",
     flexDirection: "row-reverse",
   },
-  type3: {
+  "type 3": {
     alignItems: "flex-start",
     justifyContent: "center",
     gap: 4,
   },
-  type4: {
+  "type 4": {
     alignItems: "flex-start",
     justifyContent: "center",
     flexDirection: "row-reverse",
@@ -873,7 +900,8 @@ const QuestionCard = ({ children, primaryColor, ...props }: any) => (
       padding: { xs: "12px", md: "24px" }, // responsive padding
       borderRadius: "8px",
       marginBottom: { xs: "8px", md: "16px" }, // responsive margin
-      borderLeft: (theme) => `4px solid ${primaryColor || "#C4B5FD"} !important`,
+      borderLeft: (theme) =>
+        `4px solid ${primaryColor || "#C4B5FD"} !important`,
       border: (theme) => `1px solid ${primaryColor || "#C4B5FD"}`,
       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       "&:hover": {
@@ -924,7 +952,11 @@ const generateTextStyle = (wording: any) => {
   };
 };
 
-function renderInputByType(q: any, supported_languages: string[], primaryColor?: string) {
+function renderInputByType(
+  q: any,
+  supported_languages: string[],
+  primaryColor?: string
+) {
   switch (q.question_type) {
     case "TEXT_FIELD":
       return (
@@ -959,9 +991,12 @@ function renderInputByType(q: any, supported_languages: string[], primaryColor?:
           ></TextFieldWrapper>
         </Grid>
       );
-    case "RADIO":
+    case "RADIO": {
       const radioOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.order_index,
+        };
       });
       return (
         <RadioGroupWrapper
@@ -972,9 +1007,13 @@ function renderInputByType(q: any, supported_languages: string[], primaryColor?:
           primaryColor={primaryColor}
         ></RadioGroupWrapper>
       );
-    case "DROPDOWN":
+    }
+    case "DROPDOWN": {
       const dropdownOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.order_index,
+        };
       });
       return (
         <Grid item minWidth={100}>
@@ -993,18 +1032,30 @@ function renderInputByType(q: any, supported_languages: string[], primaryColor?:
           ></SelectWrapper>
         </Grid>
       );
-    case "CHECKBOX":
+    }
+    case "CHECKBOX": {
       const checkboxOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.order_index };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.order_index,
+        };
       });
       return (
         <Grid item xs={12}>
-          <ListCheckboxGroup name={q.question_identifier} checkboxGroup={checkboxOptions} primaryColor={primaryColor} />
+          <ListCheckboxGroup
+            name={q.question_identifier}
+            checkboxGroup={checkboxOptions}
+            primaryColor={primaryColor}
+          />
         </Grid>
       );
-    case "CONSENT":
+    }
+    case "CONSENT": {
       const consentOptions = q.options.map((opt) => {
-        return { label: supported_languages.map((l) => opt.option_text[l]).join(" / "), value: opt.value };
+        return {
+          label: supported_languages.map((l) => opt.option_text[l]).join(" / "),
+          value: opt.value,
+        };
       });
       return (
         <RadioGroupWrapper
@@ -1015,10 +1066,15 @@ function renderInputByType(q: any, supported_languages: string[], primaryColor?:
           primaryColor={primaryColor}
         ></RadioGroupWrapper>
       );
+    }
     case "DATE_PICKER":
       return (
         <Grid item md={3}>
-          <DatePickerWrapper label="" name={q.question_identifier} primaryColor={primaryColor}></DatePickerWrapper>
+          <DatePickerWrapper
+            label=""
+            name={q.question_identifier}
+            primaryColor={primaryColor}
+          ></DatePickerWrapper>
         </Grid>
       );
   }

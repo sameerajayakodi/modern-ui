@@ -1,29 +1,47 @@
 import React, { useState } from "react";
-import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
-import { Formik, Form, Field } from "formik";
-import { Grid, Button, TextField, Typography, Alert, useTheme } from "@mui/material";
+import { Formik, Form } from "formik";
+import {
+  Grid,
+  Button,
+  TextField,
+  Typography,
+  Alert,
+  useTheme,
+  CircularProgress,
+} from "@mui/material";
 import AuthCardWrapper from "../Authentication/AuthCardWrapper";
 import TextFieldWrapper from "../../utils/ui-components/FormsUI/TextField";
-import { dataTagErrorSymbol, useMutation } from "@tanstack/react-query";
-import { initiateQuestionnaire } from "../../assets/api";
+import { useMutation } from "@tanstack/react-query";
+import { initiateQuestionnaire, verifyWebOtp } from "../../assets/api";
 import { useDispatch } from "react-redux";
 import { webInitSuccess } from "../../redux/actions/actions";
-
-const VERIFY_URL = "/api/verify"; // Update to your actual endpoint
 
 const InitializeWeb = () => {
   const { questionnaireId } = useParams<{ questionnaireId: string }>();
   const theme: any = useTheme();
 
+  // Clean questionnaireId by removing any leading colon
+  const cleanQuestionnaireId = questionnaireId?.startsWith(":")
+    ? questionnaireId.substring(1)
+    : questionnaireId || "6916e442271775ae286fb628";
+
   const [stage, setStage] = useState<"init" | "verify">("init");
   const [error, setError] = useState<string | null>(null);
-  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
+  const [otpToken, setOtpToken] = useState<string | null>(null);
+  const [otpExpiresAt, setOtpExpiresAt] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState<string>("");
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
   const initiateQuestionnaireMutation = useMutation({
-    mutationFn: (values: { questionnaire_id: string; phone_number: string }) => initiateQuestionnaire(values),
+    mutationFn: (values: { questionnaire_id: string; phone_number: string }) =>
+      initiateQuestionnaire(values),
+  });
+
+  const verifyOtpMutation = useMutation({
+    mutationFn: ({ otpCode, token }: { otpCode: string; token: string }) =>
+      verifyWebOtp(otpCode, token),
   });
 
   return (
@@ -31,29 +49,43 @@ const InitializeWeb = () => {
       container
       justifyContent="center"
       alignItems="center"
-      style={{ minHeight: "100vh", backgroundColor: theme.palette.primary.light }}
+      style={{
+        minHeight: "100vh",
+        backgroundColor: theme.palette.primary.light,
+      }}
     >
       <AuthCardWrapper>
         {stage === "init" ? (
           <Formik
             initialValues={{
-              questionnaire_id: questionnaireId || "",
+              questionnaire_id: cleanQuestionnaireId,
               phone_number: "",
             }}
             onSubmit={async (values, { setSubmitting }) => {
               setError(null);
+              setPhoneNumber(values.phone_number);
               initiateQuestionnaireMutation.mutate(values, {
                 onSuccess: (res) => {
                   if (res.status === 200) {
-                    const { otp_token, ...otherData } = res.data.data;
-                    const data = {
-                      access_token: otp_token,
-                      ...otherData,
-                    };
-                    console.log(data);
-                    dispatch(webInitSuccess(data));
-                    setStage("verify");
+                    const responseData = res.data.data;
+
+                    // Check if OTP verification is required
+                    if (responseData.requires_verification) {
+                      setOtpToken(responseData.otp_token);
+                      setOtpExpiresAt(responseData.otp_expires_at);
+                      setStage("verify");
+                    } else {
+                      // If no verification needed, navigate directly
+                      navigate(`/public/${cleanQuestionnaireId}`);
+                    }
                   }
+                },
+                onError: (error: any) => {
+                  setError(
+                    error?.response?.data?.comment ||
+                      error?.message ||
+                      "Failed to initialize questionnaire"
+                  );
                 },
               });
               setSubmitting(false);
@@ -81,8 +113,14 @@ const InitializeWeb = () => {
                     </Grid>
                   )}
                   <Grid item xs={12}>
-                    <Button type="submit" variant="contained" color="primary" disabled={isSubmitting}>
-                      {isSubmitting ? "Sending..." : "Send OTP"}
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      color="primary"
+                      disabled={isSubmitting}
+                      fullWidth
+                    >
+                      {isSubmitting ? "Initializing..." : "Continue"}
                     </Button>
                   </Grid>
                 </Grid>
@@ -91,25 +129,41 @@ const InitializeWeb = () => {
           </Formik>
         ) : (
           <Formik
-            initialValues={{ otp: "" }}
+            initialValues={{ otp_code: "" }}
             onSubmit={async (values, { setSubmitting }) => {
               setError(null);
-              try {
-                const payload: any = {
-                  otp: values.otp,
-                  questionnaire_id: "68e7a2ae4fcdba6fe36dbde9",
-                  phone_number: "+94719593263",
-                };
-                if (sessionId) payload.session_id = sessionId;
-                const res = await axios.post(VERIFY_URL, payload);
-                if (res.data.success) {
-                  navigate("/final");
-                } else {
-                  setError(res.data.message || "OTP verification failed.");
-                }
-              } catch (err: any) {
-                setError(err.response?.data?.message || "Network error.");
+
+              if (!otpToken) {
+                setError("OTP token is missing. Please restart the process.");
+                setSubmitting(false);
+                return;
               }
+
+              verifyOtpMutation.mutate(
+                { otpCode: values.otp_code, token: otpToken },
+                {
+                  onSuccess: (res) => {
+                    if (res.status === 200) {
+                      // OTP verified successfully, navigate to questionnaire
+                      const responseData = res.data.data;
+                      dispatch(webInitSuccess(responseData));
+                      navigate(`/public/${cleanQuestionnaireId}`, {
+                        state: {
+                          questionnaireData: responseData,
+                          responseId: responseData.response_id,
+                        },
+                      });
+                    }
+                  },
+                  onError: (error: any) => {
+                    setError(
+                      error?.response?.data?.comment ||
+                        error?.message ||
+                        "OTP verification failed. Please try again."
+                    );
+                  },
+                }
+              );
               setSubmitting(false);
             }}
           >
@@ -118,19 +172,54 @@ const InitializeWeb = () => {
                 <Typography variant="h5" gutterBottom>
                   Enter OTP
                 </Typography>
-                <Grid container spacing={2}>
+                <Typography variant="body2" color="textSecondary" gutterBottom>
+                  Please check your phone for the verification code.
+                </Typography>
+                {otpExpiresAt && (
+                  <Typography
+                    variant="caption"
+                    color="textSecondary"
+                    gutterBottom
+                  >
+                    OTP expires at:{" "}
+                    {new Date(otpExpiresAt).toLocaleTimeString()}
+                  </Typography>
+                )}
+                <Grid container spacing={2} marginTop={1}>
                   <Grid item xs={12}>
-                    <TextField label="OTP" name="otp" value={values.otp} onChange={handleChange} fullWidth required />
+                    <TextField
+                      label="Enter OTP Code"
+                      name="otp_code"
+                      value={values.otp_code}
+                      onChange={handleChange}
+                      fullWidth
+                      required
+                      inputProps={{ maxLength: 6 }}
+                      placeholder="Enter 6-digit code"
+                    />
                   </Grid>
                   {error && (
                     <Grid item xs={12}>
                       <Alert severity="error">{error}</Alert>
                     </Grid>
                   )}
+                  {verifyOtpMutation.isPending && (
+                    <Grid item xs={12} textAlign="center">
+                      <CircularProgress size={24} />
+                    </Grid>
+                  )}
                   <Grid item xs={12} container spacing={1}>
                     <Grid item xs={6}>
-                      <Button type="submit" variant="contained" color="primary" disabled={isSubmitting} fullWidth>
-                        {isSubmitting ? "Verifying..." : "Verify OTP"}
+                      <Button
+                        type="submit"
+                        variant="contained"
+                        color="primary"
+                        disabled={isSubmitting || verifyOtpMutation.isPending}
+                        fullWidth
+                      >
+                        {isSubmitting || verifyOtpMutation.isPending
+                          ? "Verifying..."
+                          : "Verify OTP"}
                       </Button>
                     </Grid>
                     <Grid item xs={6}>
@@ -141,8 +230,11 @@ const InitializeWeb = () => {
                         onClick={() => {
                           setStage("init");
                           setError(null);
+                          setOtpToken(null);
+                          setOtpExpiresAt(null);
                         }}
                         fullWidth
+                        disabled={verifyOtpMutation.isPending}
                       >
                         Back
                       </Button>

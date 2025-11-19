@@ -8,15 +8,32 @@ import { element } from "prop-types";
 import EmptyLayout from "../MinimalLayout/empty-layout";
 // import LocationTrackingGoogleMap from "../LocationTracking/TrackingGoogleMap";
 
-const Login = Loadable(lazy(() => import("../Authentication/authentication/login")));
-const MobileNumberVerify = Loadable(lazy(() => import("../Authentication/verification/verify-mobile")));
-const SignUp = Loadable(lazy(() => import("../Authentication/authentication/register")));
-const LocationTrackingFailure = Loadable(lazy(() => import("../LocationTracking/TrackingFaliure")));
+const Login = Loadable(
+  lazy(() => import("../Authentication/authentication/login"))
+);
+const MobileNumberVerify = Loadable(
+  lazy(() => import("../Authentication/verification/verify-mobile"))
+);
+const SignUp = Loadable(
+  lazy(() => import("../Authentication/authentication/register"))
+);
+const LocationTrackingFailure = Loadable(
+  lazy(() => import("../LocationTracking/TrackingFaliure"))
+);
 const LocationTracking = Loadable(lazy(() => import("../LocationTracking")));
-const UserNameEnter = Loadable(lazy(() => import("../Authentication/verification/enter-mobile")));
-const ForgotPasswordVerification = Loadable(lazy(() => import("../Authentication/verification/verify-pwd")));
-const ResetPassword = Loadable(lazy(() => import("../ResetUserPassword/resetPassword")));
-const FinalView = Loadable(lazy(() => import("../Questionnaire/Final")));
+const UserNameEnter = Loadable(
+  lazy(() => import("../Authentication/verification/enter-mobile"))
+);
+const ForgotPasswordVerification = Loadable(
+  lazy(() => import("../Authentication/verification/verify-pwd"))
+);
+const ResetPassword = Loadable(
+  lazy(() => import("../ResetUserPassword/resetPassword"))
+);
+const FinalView = Loadable(lazy(() => import("../Questionnaire/FinalView")));
+const InitializeWeb = Loadable(
+  lazy(() => import("../Questionnaire/InitializeWeb"))
+);
 
 // ==============================|| AUTHENTICATION ROUTING ||============================== //
 
@@ -93,11 +110,21 @@ function UnauthorizedRoutes(token: string) {
           ],
     },
     {
+      path: "/forms",
+      element: <EmptyLayout />,
+      children: [
+        {
+          path: "init/:questionnaireId",
+          element: <InitializeWeb />,
+        },
+      ],
+    },
+    {
       path: "/public",
       element: <EmptyLayout />,
       children: [
         {
-          path: "",
+          path: ":questionnaireId",
           element: <FinalView />,
         },
       ],
