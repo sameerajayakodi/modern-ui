@@ -186,7 +186,7 @@ function FinalView() {
   const handleSubmit = (values: any) => {
     const answers = Object.entries(values).map(([key, answer]) => ({
       question_identifier: key,
-      answer_value:
+      answer:
         typeof answer === "object" && Array.isArray(answer)
           ? answer.join(",")
           : answer?.toString() || "",
