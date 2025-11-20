@@ -98,7 +98,7 @@ const Header = ({ handleLeftDrawerToggle }: any) => {
         <Grid item>
           <Grid container justifyContent="right" alignItems="center" columnSpacing={gridSpacing}>
             <Grid item>
-              <Tooltip title="Mode">
+              {/* <Tooltip title="Mode">
                 <IconButton
                   sx={{ ml: 1 }}
                   onClick={() => {
@@ -111,7 +111,7 @@ const Header = ({ handleLeftDrawerToggle }: any) => {
                 >
                   {theme.palette.mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
                 </IconButton>
-              </Tooltip>
+              </Tooltip> */}
             </Grid>
             {/* <NotificationSection/> */}
             <Grid item>

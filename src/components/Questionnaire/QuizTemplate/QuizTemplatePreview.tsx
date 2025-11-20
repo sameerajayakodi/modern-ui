@@ -32,57 +32,72 @@ const ViewModeSelector = styled(Box)(() => ({
   marginBottom: "10px",
 }));
 
-const DeviceFrame = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
-  margin: "0 auto",
-  transition: "all 0.3s ease-in-out",
-  position: "relative",
-  ...(viewMode === "mobile" && {
-    width: "375px",
-    maxHeight: "750px", // Increased height for mobile frame
-    border: "8px solid #1a1a1a",
-    borderRadius: "25px",
-    padding: "20px 4px",
-    backgroundColor: "#1a1a1a",
-    boxShadow: "0 8px 30px rgba(0, 0, 0, 0.3)",
-    overflow: "hidden", // Frame doesn't scroll, content inside does
-    "&::before": {
-      content: '""',
-      position: "absolute",
-      top: "8px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      width: "60px",
-      height: "4px",
-      backgroundColor: "#666",
-      borderRadius: "2px",
-    },
-    "&::after": {
-      content: '""',
-      position: "absolute",
-      bottom: "6px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      width: "40px",
-      height: "4px",
-      backgroundColor: "#666",
-      borderRadius: "2px",
-    },
-  }),
-  ...(viewMode === "web" && {
-    width: "100%",
-    minHeight: "800px", // Increased minimum height for web view
-    border: "1px solid #e0e0e0",
-    borderRadius: "8px",
-    boxShadow: "0 4px 20px rgba(0, 0, 0, 0.1)",
-  }),
-}));
+const DeviceFrame = styled(Box)<{ viewMode: string; footerEnabled: boolean }>(
+  ({ viewMode, footerEnabled }) => ({
+    margin: "0 auto",
+    transition: "all 0.3s ease-in-out",
+    position: "relative",
+    ...(viewMode === "mobile" && {
+      width: "375px",
+      height: footerEnabled ? "auto" : "708px",
+      maxHeight: footerEnabled ? "none" : "750px", // Increased height for mobile frame
+      minHeight: footerEnabled ? "758px" : "auto",
+      border: "8px solid #1a1a1a",
+      borderRadius: "25px",
+      padding: "20px 4px",
+      backgroundColor: "#1a1a1a",
+      boxShadow: "0 8px 30px rgba(0, 0, 0, 0.3)",
+      overflow: footerEnabled ? "visible" : "hidden", // Frame doesn't scroll, content inside does
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        top: "8px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "60px",
+        height: "4px",
+        backgroundColor: "#666",
+        borderRadius: "2px",
+      },
+      "&::after": {
+        content: '""',
+        position: "absolute",
+        bottom: "6px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: "40px",
+        height: "4px",
+        backgroundColor: "#666",
+        borderRadius: "2px",
+      },
+    }),
+    ...(viewMode === "web" && {
+      width: "100%",
+      minHeight: footerEnabled ? "800px" : "auto",
+      border: "1px solid #e0e0e0",
+      borderRadius: "8px",
+      boxShadow: "0 4px 20px rgba(0, 0, 0, 0.1)",
+    }),
+  })
+);
 
-const PreviewContainer = styled(Box)<{ viewMode: string }>(({ viewMode }) => ({
+const PreviewContainer = styled(Box)<{
+  viewMode: string;
+  footerEnabled: boolean;
+}>(({ viewMode, footerEnabled }) => ({
   borderRadius: viewMode === "mobile" ? "20px" : "8px",
   width: "100%",
-  height: viewMode === "mobile" ? "708px" : "auto", // Fixed height for mobile to enable scrolling
-  minHeight: viewMode === "mobile" ? "708px" : "800px",
-  maxHeight: viewMode === "mobile" ? "708px" : "none", // Constrain mobile height
+  height: viewMode === "mobile" ? (footerEnabled ? "auto" : "708px") : "auto", // Fixed height for mobile to enable scrolling
+  minHeight:
+    viewMode === "mobile"
+      ? footerEnabled
+        ? "758px"
+        : "708px"
+      : footerEnabled
+      ? "800px"
+      : "auto",
+  maxHeight:
+    viewMode === "mobile" ? (footerEnabled ? "none" : "708px") : "none", // Constrain mobile height
   backgroundColor: "#FAFBFF",
   position: "relative",
   overflowY: "auto", // Enable vertical scrolling
@@ -156,6 +171,7 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
 }) => {
   const theme = useTheme();
   const [viewMode, setViewMode] = useState<ViewMode>("web");
+  const footerEnabled = !!templateData.footer?.enable;
 
   // Debug log to check primary_color
   console.log(
@@ -308,8 +324,8 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
       {/* Preview Container */}
       <PreviewWrapper>
         {/* Device Frame with Preview */}
-        <DeviceFrame viewMode={viewMode}>
-          <PreviewContainer viewMode={viewMode}>
+        <DeviceFrame viewMode={viewMode} footerEnabled={footerEnabled}>
+          <PreviewContainer viewMode={viewMode} footerEnabled={footerEnabled}>
             {/* Header Section */}
             {templateData.header?.enable && (
               <Box
@@ -522,12 +538,17 @@ const QuizTemplatePreview: React.FC<QuizTemplatePreviewProps> = ({
                   templateData.body?.design?.image
                 ),
                 p: viewMode === "mobile" ? "10px 8px" : "20px 16px",
-                flex: 1, // Take remaining space in the fixed height container
-                overflowY: viewMode === "mobile" ? "visible" : "auto", // Remove scroll for mobile, parent handles it
+                flex: footerEnabled ? 1 : undefined,
+                overflowY: viewMode === "mobile" ? "visible" : "auto",
                 position: "relative",
                 display: "flex",
                 flexDirection: "column",
-                minHeight: viewMode === "mobile" ? "auto" : "100%",
+                minHeight:
+                  viewMode === "mobile"
+                    ? "auto"
+                    : footerEnabled
+                    ? "100%"
+                    : undefined,
               }}
             >
               {/* Sample Questions Preview */}

@@ -183,37 +183,6 @@ function FinalView() {
     return acc;
   }, {});
 
-  const handleSubmit = (values: any) => {
-    const answers = Object.entries(values).map(([key, answer]) => ({
-      question_identifier: key,
-      answer:
-        typeof answer === "object" && Array.isArray(answer)
-          ? answer.join(",")
-          : answer?.toString() || "",
-    }));
-
-    const formData = {
-      answers: answers,
-    };
-
-    const data = {
-      response_id: responseId || "",
-      formData,
-    };
-
-    submitWebResponseMutation.mutate(data, {
-      onSuccess: (res) => {
-        if (res.status === 200) {
-          console.log("Response submitted successfully:", res.data);
-          // You can show a success message or redirect here
-        }
-      },
-      onError: (error: any) => {
-        console.error("Failed to submit response:", error);
-      },
-    });
-  };
-
   const renderQuestionInput = (
     question: any,
     values: any,
@@ -240,7 +209,14 @@ function FinalView() {
               <FormControlLabel
                 key={idx}
                 value={option.value}
-                control={<Radio sx={{ color: primaryColor }} />}
+                control={
+                  <Radio
+                    sx={{
+                      color: primaryColor,
+                      "&.Mui-checked": { color: primaryColor },
+                    }}
+                  />
+                }
                 label={option.option_text}
                 sx={{
                   "& .MuiFormControlLabel-label": answerStyle,
@@ -279,7 +255,10 @@ function FinalView() {
                         );
                       }
                     }}
-                    sx={{ color: primaryColor }}
+                    sx={{
+                      color: primaryColor,
+                      "&.Mui-checked": { color: primaryColor },
+                    }}
                   />
                 }
                 label={option.option_text}
@@ -311,6 +290,9 @@ function FinalView() {
                 },
                 "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
                   borderColor: primaryColor,
+                },
+                "& .MuiSelect-select": {
+                  color: primaryColor,
                 },
               }}
             >
@@ -350,6 +332,9 @@ function FinalView() {
                   borderColor: primaryColor,
                 },
               },
+              "& .MuiInputBase-input": {
+                color: primaryColor,
+              },
             }}
             inputProps={{
               minLength: question.validation_rules?.min_length,
@@ -380,6 +365,9 @@ function FinalView() {
                 "&.Mui-focused fieldset": {
                   borderColor: primaryColor,
                 },
+              },
+              "& .MuiInputBase-input": {
+                color: primaryColor,
               },
             }}
             inputProps={{
@@ -420,6 +408,9 @@ function FinalView() {
                         borderColor: primaryColor,
                       },
                     },
+                    "& .MuiInputBase-input": {
+                      color: primaryColor,
+                    },
                   },
                 },
               }}
@@ -448,6 +439,9 @@ function FinalView() {
                   borderColor: primaryColor,
                 },
               },
+              "& .MuiInputBase-input": {
+                color: primaryColor,
+              },
             }}
           />
         );
@@ -474,6 +468,7 @@ function FinalView() {
           width: "100%",
           display: "flex",
           flexDirection: "column",
+          my: 3,
         }}
       >
         {/* Header Section */}
@@ -606,61 +601,125 @@ function FinalView() {
             p: 3,
           }}
         >
-          <Formik initialValues={initialValues} onSubmit={handleSubmit}>
-            {({ values, setFieldValue, isSubmitting }) => (
-              <Form>
-                {questions.map((question: any, index: number) => (
-                  <QuestionCard key={question._id} primaryColor={primaryColor}>
-                    <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
-                      <QuestionNumber primaryColor={primaryColor}>
-                        {index + 1}
-                      </QuestionNumber>
-                      <Box sx={{ flex: 1 }}>
-                        <Typography
-                          sx={{
-                            ...generateTextStyle(
-                              template?.questionnaire?.design?.question
-                            ),
-                            mb: 2,
-                          }}
-                        >
-                          {question.question_text}
-                          {question.is_required && (
-                            <span style={{ color: "red" }}> *</span>
-                          )}
-                        </Typography>
-                        {renderQuestionInput(question, values, setFieldValue)}
-                      </Box>
-                    </Box>
-                  </QuestionCard>
-                ))}
+          <Formik
+            initialValues={initialValues}
+            onSubmit={(values, { setErrors }) => {
+              const answers = Object.entries(values).map(([key, answer]) => ({
+                question_identifier: key,
+                answer:
+                  typeof answer === "object" && Array.isArray(answer)
+                    ? answer.join(",")
+                    : answer?.toString() || "",
+              }));
 
-                {/* Submit Button */}
-                <Box sx={{ textAlign: "center", mt: 4 }}>
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    size="large"
-                    disabled={
-                      isSubmitting || submitWebResponseMutation.isPending
-                    }
-                    sx={{
-                      backgroundColor: primaryColor,
-                      "&:hover": {
+              const formData = {
+                answers: answers,
+              };
+
+              const data = {
+                response_id: responseId || "",
+                formData,
+              };
+
+              submitWebResponseMutation.mutate(data, {
+                onSuccess: (res) => {
+                  if (res.status === 200) {
+                    console.log("Response submitted successfully:", res.data);
+                    // You can show a success message or redirect here
+                  }
+                },
+                onError: (error: any) => {
+                  if (error.response?.data?.validation_errors) {
+                    const fieldErrors: any = {};
+                    error.response.data.validation_errors.forEach(
+                      (err: any) => {
+                        const fieldKey = err.question_identifer.replace(
+                          "_identifer",
+                          "_identifier"
+                        );
+                        fieldErrors[fieldKey] = err.error;
+                      }
+                    );
+                    setErrors(fieldErrors);
+                  } else {
+                    console.error("Failed to submit response:", error);
+                  }
+                },
+              });
+            }}
+          >
+            {({ values, setFieldValue, isSubmitting, errors }) => {
+              const isFormValid = questions.every(
+                (q) =>
+                  !q.is_required ||
+                  (values[q.question_identifier] &&
+                    (Array.isArray(values[q.question_identifier])
+                      ? values[q.question_identifier].length > 0
+                      : values[q.question_identifier].toString().trim() !== ""))
+              );
+              return (
+                <Form>
+                  {questions.map((question: any, index: number) => (
+                    <QuestionCard
+                      key={question._id}
+                      primaryColor={primaryColor}
+                    >
+                      <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
+                        <QuestionNumber primaryColor={primaryColor}>
+                          {index + 1}
+                        </QuestionNumber>
+                        <Box sx={{ flex: 1 }}>
+                          <Typography
+                            sx={{
+                              ...generateTextStyle(
+                                template?.questionnaire?.design?.question
+                              ),
+                              mb: 2,
+                            }}
+                          >
+                            {question.question_text}
+                            {question.is_required && (
+                              <span style={{ color: "red" }}> *</span>
+                            )}
+                          </Typography>
+                          {renderQuestionInput(question, values, setFieldValue)}
+                          {errors[question.question_identifier] && (
+                            <Typography color="error" sx={{ mt: 1 }}>
+                              {errors[question.question_identifier] as string}
+                            </Typography>
+                          )}
+                        </Box>
+                      </Box>
+                    </QuestionCard>
+                  ))}
+
+                  {/* Submit Button */}
+                  <Box sx={{ textAlign: "center", mt: 4 }}>
+                    <Button
+                      type="submit"
+                      variant="contained"
+                      size="large"
+                      disabled={
+                        // isSubmitting ||
+                        submitWebResponseMutation.isPending ||
+                        !isFormValid
+                      }
+                      sx={{
                         backgroundColor: primaryColor,
-                        opacity: 0.9,
-                      },
-                      minWidth: "200px",
-                      py: 1.5,
-                    }}
-                  >
-                    {isSubmitting || submitWebResponseMutation.isPending
-                      ? "Submitting..."
-                      : "Submit Response"}
-                  </Button>
-                </Box>
-              </Form>
-            )}
+                        "&:hover": {
+                          backgroundColor: primaryColor,
+                          opacity: 0.9,
+                        },
+                        minWidth: "200px",
+                        py: 1.5,
+                      }}
+                    >
+                       Submit 
+                    </Button>
+                  </Box>
+                </Form>
+              );
+            }}
           </Formik>
         </Box>
 
