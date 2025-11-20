@@ -1528,15 +1528,15 @@ const QuizTemplateEditor: React.FC = () => {
               >
                 Update Template
               </Button>
-              <Button
+              {/* <Button
                 variant="outlined"
                 color="secondary"
                 startIcon={<Refresh />}
                 onClick={handleResetTemplate}
               >
                 Reset
-              </Button>
-              <Button
+              </Button> */}
+              {/* <Button
                 variant="outlined"
                 color="info"
                 onClick={() => {
@@ -1578,7 +1578,7 @@ const QuizTemplateEditor: React.FC = () => {
                     }
                   }}
                 />
-              </Button>
+              </Button> */}
             </Box>
           </StyledPaper>
         </Grid>
