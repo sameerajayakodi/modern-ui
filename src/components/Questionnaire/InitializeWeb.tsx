@@ -75,8 +75,9 @@ const InitializeWeb = () => {
                       setOtpExpiresAt(responseData.otp_expires_at);
                       setStage("verify");
                     } else {
-                      // If no verification needed, navigate directly
-                      navigate(`/public/${cleanQuestionnaireId}`);
+                      // If no verification needed, load data and navigate
+                      dispatch(webInitSuccess(responseData));
+                      navigate(`/forms/init/${cleanQuestionnaireId}`);
                     }
                   }
                 },
@@ -146,13 +147,12 @@ const InitializeWeb = () => {
                     if (res.status === 200) {
                       // OTP verified successfully, navigate to questionnaire
                       const responseData = res.data.data;
+                      localStorage.setItem(
+                        "session_token",
+                        responseData.session_token
+                      );
                       dispatch(webInitSuccess(responseData));
-                      navigate(`/public/${cleanQuestionnaireId}`, {
-                        state: {
-                          questionnaireData: responseData,
-                          responseId: responseData.response_id,
-                        },
-                      });
+                      navigate(`/forms/init/${cleanQuestionnaireId}`);
                     }
                   },
                   onError: (error: any) => {

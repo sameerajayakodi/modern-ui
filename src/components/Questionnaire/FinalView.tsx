@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { decrypt } from "../../utils/utils";
 import {
   Box,
   Typography,
@@ -80,15 +82,27 @@ function FinalView() {
   const navigate = useNavigate();
   const { questionnaireId } = useParams<{ questionnaireId: string }>();
 
+  const webInitData = decrypt(useSelector((state: any) => state.auth.authData));
+
   const navigationData = location.state as {
     questionnaireData?: any;
     responseId?: string;
   } | null;
 
-  const questionnaire = navigationData?.questionnaireData?.questionnaire;
-  const questions = navigationData?.questionnaireData?.questions || [];
-  const responseId = navigationData?.responseId;
+  const data =
+    navigationData ||
+    (webInitData
+      ? { questionnaireData: webInitData, responseId: webInitData.response_id }
+      : null);
+
+  const questionnaire = data?.questionnaireData?.questionnaire;
+  const questions = data?.questionnaireData?.questions || [];
+  const responseId = data?.responseId;
   const template = questionnaire?.template_id;
+
+  const answersKey = responseId ? `questionnaire_answers_${responseId}` : null;
+  const savedAnswers = answersKey ? localStorage.getItem(answersKey) : null;
+  const initialAnswers = savedAnswers ? JSON.parse(savedAnswers) : {};
 
   const submitWebResponseMutation = useMutation({
     mutationFn: (values: { response_id: string; formData: any }) =>
@@ -178,8 +192,13 @@ function FinalView() {
 
   // Initialize form values
   const initialValues = questions.reduce((acc: any, question: any) => {
+    const saved = initialAnswers[question.question_identifier];
     acc[question.question_identifier] =
-      question.question_type === "CHECKBOX" ? [] : "";
+      saved !== undefined
+        ? saved
+        : question.question_type === "CHECKBOX"
+        ? []
+        : "";
     return acc;
   }, {});
 
@@ -649,6 +668,10 @@ function FinalView() {
             }}
           >
             {({ values, setFieldValue, isSubmitting, errors }) => {
+              if (answersKey) {
+                localStorage.setItem(answersKey, JSON.stringify(values));
+              }
+
               const isFormValid = questions.every(
                 (q) =>
                   !q.is_required ||
@@ -701,8 +724,7 @@ function FinalView() {
                       size="large"
                       disabled={
                         // isSubmitting ||
-                        submitWebResponseMutation.isPending ||
-                        !isFormValid
+                        submitWebResponseMutation.isPending || !isFormValid
                       }
                       sx={{
                         backgroundColor: primaryColor,
@@ -714,7 +736,7 @@ function FinalView() {
                         py: 1.5,
                       }}
                     >
-                       Submit 
+                      Submit
                     </Button>
                   </Box>
                 </Form>
