@@ -6,6 +6,8 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
 import MenuIcon from "@mui/icons-material/Menu";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ShareIcon from "@mui/icons-material/Share";
 import {
   Box,
   Button,
@@ -14,6 +16,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  DialogActions,
   FormControl,
   FormControlLabel,
   Grid,
@@ -176,6 +179,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     useState<ReceivedFormData | null>(null);
 
   // Use Redux for supported languages and active language
+  // Use Redux for supported languages and active language
   const [supportedLanguages, setSupportedLanguagesLocal] = useState<Language[]>(
     reduxSupportedLanguages
   );
@@ -183,9 +187,14 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     useState<Language>(reduxActiveLanguage);
 
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"mobile" | "web">("web");
-  const [templateData, setTemplateData] = useState<template | null>(null);
+  const [previewMode, setPreviewMode] = useState<"mobile" | "web">("mobile");
   const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [templateData, setTemplateData] = useState<any>(null);
+  
+  // Success Dialog State
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [generatedUrl, setGeneratedUrl] = useState("");
+
   const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
   const [hasShownRestoreMessage, setHasShownRestoreMessage] = useState(false);
 
@@ -517,8 +526,13 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       if (response.isSuccess) {
         // Clear Redux saved questions after successful creation
         dispatch(clearQuestionnaire());
-        openSnackBar("Questionnaire created successfully!", "success", 4000);
-        navigate("/questionnaires/new-questionnaire");
+        // openSnackBar("Questionnaire created successfully!", "success", 4000);
+        
+        // Show success dialog with dummy URL
+        setGeneratedUrl("https://survey.adgree.com/s/dummy-link-12345");
+        setSuccessDialogOpen(true);
+        
+        // navigate("/questionnaires/new-questionnaire"); // Prevent navigation
       } else {
         openSnackBar(
           response.error || "Failed to create questionnaire.",
@@ -1359,6 +1373,113 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             </Box>
           )}
         </DialogContent>
+      </Dialog>
+
+      {/* Success Dialog */}
+      <Dialog
+        open={successDialogOpen}
+        onClose={() => setSuccessDialogOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: "center", pt: 3 }}>
+          <CheckCircleOutlineIcon
+            sx={{ fontSize: 48, color: "success.main", mb: 1 }}
+          />
+          <Typography variant="h5" fontWeight="bold">
+            Questionnaire Created!
+          </Typography>
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 1, mb: 2, textAlign: "center" }}>
+            <Typography variant="body1" color="text.secondary" gutterBottom>
+              Your questionnaire is ready. Share the link below:
+            </Typography>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                backgroundColor: "#f5f5f5",
+                p: 2,
+                borderRadius: 2,
+                mt: 2,
+                border: "1px solid #e0e0e0",
+              }}
+            >
+              <Typography
+                variant="body2"
+                sx={{
+                  flexGrow: 1,
+                  fontFamily: "monospace",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  mr: 1,
+                  textAlign: "left",
+                  color: "#333",
+                  fontWeight: 500,
+                }}
+              >
+                {generatedUrl}
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  navigator.clipboard.writeText(generatedUrl);
+                  openSnackBar("Link copied to clipboard!", "success", 2000);
+                }}
+                size="small"
+                sx={{
+                  color: "primary.main",
+                  backgroundColor: "#fff",
+                  "&:hover": { backgroundColor: "#f0f0f0" },
+                }}
+              >
+                <ContentCopyIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 0, justifyContent: "center", gap: 2 }}>
+          <Button
+            startIcon={<ShareIcon />}
+            variant="outlined"
+            onClick={() => {
+              if (navigator.share) {
+                navigator
+                  .share({
+                    title: "Survey Link",
+                    url: generatedUrl,
+                  })
+                  .catch(console.error);
+              } else {
+                openSnackBar(
+                  "Share feature not supported on this device",
+                  "info",
+                  2000
+                );
+              }
+            }}
+            sx={{ borderRadius: 2, textTransform: "none", px: 3 }}
+          >
+            Share
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              setSuccessDialogOpen(false);
+              navigate("/reports/home");
+            }}
+            sx={{
+              borderRadius: 2,
+              textTransform: "none",
+              px: 4,
+              backgroundColor: "#10b981",
+              "&:hover": { backgroundColor: "#059669" },
+            }}
+          >
+            Done
+          </Button>
+        </DialogActions>
       </Dialog>
     </Grid>
   );
