@@ -195,6 +195,10 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
   const [generatedUrl, setGeneratedUrl] = useState("");
 
+  const [previewFormData, setPreviewFormData] = useState<FormData | null>(null);
+  const [baseTemplate, setBaseTemplate] = useState<any>(null);
+  const [previewLanguage, setPreviewLanguage] = useState<Language>(activeLanguage);
+
   const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
   const [hasShownRestoreMessage, setHasShownRestoreMessage] = useState(false);
 
@@ -365,6 +369,87 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     ),
   });
 
+  const generateTemplateData = (
+    baseTemp: any,
+    formData: FormData,
+    lang: Language
+  ) => {
+    if (!baseTemp || !formData) return null;
+
+    // Transform questions to preview format with optimized type mapping
+    const previewQuestions = formData.questions
+      .filter((q) => q.text[lang] || q.text[Language.ENGLISH]) // Filter out invalid questions
+      .map((q, index) => {
+        // Map question types to template-compatible types
+        let mappedType: "radio" | "select" | "text" | "checkbox" = "text";
+        const qType = q.type.toUpperCase();
+
+        if (qType === "RADIO" || qType === "CONSENT") {
+          mappedType = "radio";
+        } else if (qType === "CHECKBOX") {
+          mappedType = "checkbox";
+        } else if (qType === "DROPDOWN") {
+          mappedType = "select";
+        } else {
+          // TEXT, DATE, TIME, NUMBER, etc. -> text input
+          mappedType = "text";
+        }
+
+        // Extract options only for question types that need them
+        const hasOptions = [
+          "RADIO",
+          "CHECKBOX",
+          "DROPDOWN",
+          "CONSENT",
+        ].includes(qType);
+        const options = hasOptions
+          ? q.options
+              .map(
+                (opt) =>
+                  opt.text[lang] ||
+                  opt.text[Language.ENGLISH] ||
+                  ""
+              )
+              .filter((text) => text.trim() !== "") // Remove empty options
+          : [];
+
+        return {
+          id: index + 1,
+          question: q.text[lang] || q.text[Language.ENGLISH] || "",
+          subtext: q.required ? "Required" : undefined,
+          type: mappedType,
+          required: q.required,
+          options: options.length > 0 ? options : undefined,
+        };
+      });
+
+    // Merge questions AND title/description into template
+    return {
+      ...baseTemp,
+      header: {
+        ...baseTemp.header,
+        values: {
+          ...baseTemp.header?.values,
+          title:
+            formData.survey_title[lang] ||
+            formData.survey_title[Language.ENGLISH] ||
+            "Survey Title",
+          subtitle:
+            formData.description[lang] ||
+            formData.description[Language.ENGLISH] ||
+            "Survey Description",
+        },
+      },
+      body: {
+        ...baseTemp.body,
+        values: {
+          ...baseTemp.body.values,
+          questions: previewQuestions,
+        },
+      },
+    };
+  };
+
   const handlePreview = async (
     mode: "mobile" | "web",
     formData: FormData
@@ -372,6 +457,8 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     setPreviewMode(mode);
     setLoadingTemplate(true);
     setPreviewOpen(true);
+    setPreviewFormData(formData);
+    setPreviewLanguage(activeLanguage);
     setCurrentQuestions(formData.questions);
 
     try {
@@ -379,80 +466,12 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         "68c29669868c9c2693fb91a2"
       );
       if (response.isSuccess && response.data) {
-        // Transform questions to preview format with optimized type mapping
-        const previewQuestions = formData.questions
-          .filter((q) => q.text[activeLanguage] || q.text[Language.ENGLISH]) // Filter out invalid questions
-          .map((q, index) => {
-            // Map question types to template-compatible types
-            let mappedType: "radio" | "select" | "text" | "checkbox" = "text";
-            const qType = q.type.toUpperCase();
-
-            if (qType === "RADIO" || qType === "CONSENT") {
-              mappedType = "radio";
-            } else if (qType === "CHECKBOX") {
-              mappedType = "checkbox";
-            } else if (qType === "DROPDOWN") {
-              mappedType = "select";
-            } else {
-              // TEXT, DATE, TIME, NUMBER, etc. -> text input
-              mappedType = "text";
-            }
-
-            // Extract options only for question types that need them
-            const hasOptions = [
-              "RADIO",
-              "CHECKBOX",
-              "DROPDOWN",
-              "CONSENT",
-            ].includes(qType);
-            const options = hasOptions
-              ? q.options
-                  .map(
-                    (opt) =>
-                      opt.text[activeLanguage] ||
-                      opt.text[Language.ENGLISH] ||
-                      ""
-                  )
-                  .filter((text) => text.trim() !== "") // Remove empty options
-              : [];
-
-            return {
-              id: index + 1,
-              question:
-                q.text[activeLanguage] || q.text[Language.ENGLISH] || "",
-              subtext: q.required ? "Required" : undefined,
-              type: mappedType,
-              required: q.required,
-              options: options.length > 0 ? options : undefined,
-            };
-          });
-
-        // Merge questions AND title/description into template
-        const templateWithQuestions = {
-          ...response.data,
-          header: {
-            ...response.data.header,
-            values: {
-              ...response.data.header?.values,
-              title:
-                formData.survey_title[activeLanguage] ||
-                formData.survey_title[Language.ENGLISH] ||
-                "Survey Title",
-              subtitle:
-                formData.description[activeLanguage] ||
-                formData.description[Language.ENGLISH] ||
-                "Survey Description",
-            },
-          },
-          body: {
-            ...response.data.body,
-            values: {
-              ...response.data.body.values,
-              questions: previewQuestions,
-            },
-          },
-        };
-
+        setBaseTemplate(response.data);
+        const templateWithQuestions = generateTemplateData(
+          response.data,
+          formData,
+          activeLanguage
+        );
         setTemplateData(templateWithQuestions);
       } else {
         openSnackBar("Failed to load template for preview", "error", 3000);
@@ -461,6 +480,18 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       openSnackBar("Error loading template", "error", 3000);
     } finally {
       setLoadingTemplate(false);
+    }
+  };
+
+  const handlePreviewLanguageChange = (lang: Language) => {
+    setPreviewLanguage(lang);
+    if (baseTemplate && previewFormData) {
+      const templateWithQuestions = generateTemplateData(
+        baseTemplate,
+        previewFormData,
+        lang
+      );
+      setTemplateData(templateWithQuestions);
     }
   };
 
@@ -1348,9 +1379,41 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             alignItems: "center",
           }}
         >
-          <Typography variant="h6">
-            {previewMode === "mobile" ? "Mobile Preview" : "Desktop Preview"}
-          </Typography>
+          <Box sx={{ display: "flex", borderRadius: 1, overflow: "hidden" ,mx:"auto"}}>
+            {languageOptions.map((option, index) => {
+              const isFirst = index === 0;
+              const isLast = index === languageOptions.length - 1;
+              const isActive = previewLanguage === option.value;
+
+              return (
+                <Button
+                  key={option.value}
+                  onClick={() =>
+                    handlePreviewLanguageChange(option.value as Language)
+                  }
+                  sx={{
+                    color: "black",
+                    textTransform: "none",
+                    borderRadius: isFirst
+                      ? "8px 0 0 8px"
+                      : isLast
+                      ? "0 8px 8px 0"
+                      : 0,
+                    fontWeight: 600,
+                    px: 3,
+                    fontSize: "1rem",
+                    border: "1px solid",
+                    borderColor: "divider",
+                    ml: index > 0 ? "-1px" : 0,
+                    backgroundColor: isActive ? "#6366f120" : "inherit",
+                    minWidth: "auto",
+                  }}
+                >
+                  {option.label}
+                </Button>
+              );
+            })}
+          </Box>
           <IconButton
             onClick={() => setPreviewOpen(false)}
             sx={{
