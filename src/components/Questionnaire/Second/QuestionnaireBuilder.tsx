@@ -367,12 +367,12 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
   const handlePreview = async (
     mode: "mobile" | "web",
-    questions: Question[]
+    formData: FormData
   ) => {
     setPreviewMode(mode);
     setLoadingTemplate(true);
     setPreviewOpen(true);
-    setCurrentQuestions(questions);
+    setCurrentQuestions(formData.questions);
 
     try {
       const response = await TemplateService.getTemplateById(
@@ -380,7 +380,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       );
       if (response.isSuccess && response.data) {
         // Transform questions to preview format with optimized type mapping
-        const previewQuestions = questions
+        const previewQuestions = formData.questions
           .filter((q) => q.text[activeLanguage] || q.text[Language.ENGLISH]) // Filter out invalid questions
           .map((q, index) => {
             // Map question types to template-compatible types
@@ -427,9 +427,23 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             };
           });
 
-        // Merge questions into template
+        // Merge questions AND title/description into template
         const templateWithQuestions = {
           ...response.data,
+          header: {
+            ...response.data.header,
+            values: {
+              ...response.data.header?.values,
+              title:
+                formData.survey_title[activeLanguage] ||
+                formData.survey_title[Language.ENGLISH] ||
+                "Survey Title",
+              subtitle:
+                formData.description[activeLanguage] ||
+                formData.description[Language.ENGLISH] ||
+                "Survey Description",
+            },
+          },
           body: {
             ...response.data.body,
             values: {
@@ -973,7 +987,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                       variant="outlined"
                       size="small"
                       startIcon={<DesktopWindowsIcon />}
-                      onClick={() => handlePreview("web", values.questions)}
+                      onClick={() => handlePreview("web", values)}
                       sx={{
                         textTransform: "none",
                         borderColor: "#8a38f5",
