@@ -261,6 +261,7 @@ export interface QuestionnaireListItem {
   completion_percentage: number;
   status: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED";
   createdAt: string;
+  distribution_url?: string;
 }
 
 export interface QuestionnaireListResponse {

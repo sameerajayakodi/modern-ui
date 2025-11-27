@@ -1,5 +1,6 @@
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import LanguageIcon from "@mui/icons-material/Language";
+import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import SmsIcon from "@mui/icons-material/Sms";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
@@ -21,7 +22,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Form, Formik } from "formik";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import * as Yup from "yup";
@@ -52,6 +53,7 @@ interface FormData {
     whatsapp: boolean;
     webPortal: boolean;
     sms: boolean;
+    sdk: boolean;
   };
   template: string;
 }
@@ -73,6 +75,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
   const reduxTemplate = useSelector(selectTemplate);
   const reduxSupportedLanguages = useSelector(selectSupportedLanguages);
   const [showContinueDialog, setShowContinueDialog] = useState(false);
+  const formikRef = useRef<any>(null);
 
   // Check for saved questions on component mount, but not if coming from back button
   useEffect(() => {
@@ -92,7 +95,49 @@ export const CreateNewQuestionnaires = (props: Props) => {
     setShowContinueDialog(false);
     // Clear all saved questions from Redux/localStorage
     dispatch(clearQuestionnaire());
-    // Dialog is closed, user can fill the form to start fresh
+    // Reset the form to empty state
+    if (formikRef.current) {
+      formikRef.current.resetForm({
+        values: {
+          questionnaire_name: "",
+          languages: {
+            english: false,
+            sinhala: false,
+            tamil: false,
+          },
+          distribution_medium: {
+            whatsapp: false,
+            webPortal: false,
+            sms: false,
+            sdk: false,
+          },
+          template: "template01",
+        },
+      });
+    }
+  };
+
+  const handleResetForm = () => {
+    // Reset the form to empty values
+    if (formikRef.current) {
+      formikRef.current.resetForm({
+        values: {
+          questionnaire_name: "",
+          languages: {
+            english: false,
+            sinhala: false,
+            tamil: false,
+          },
+          distribution_medium: {
+            whatsapp: false,
+            webPortal: false,
+            sms: false,
+            sdk: false,
+          },
+          template: "template01",
+        },
+      });
+    }
   };
 
   // Load saved metadata from Redux if available
@@ -107,6 +152,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
       whatsapp: reduxDistributionMediums.includes("WHATSAPP"),
       webPortal: reduxDistributionMediums.includes("WEB"),
       sms: reduxDistributionMediums.includes("SMS"),
+      sdk: reduxDistributionMediums.includes("SDK"),
     },
     template: reduxTemplate || "template01",
   };
@@ -128,7 +174,8 @@ export const CreateNewQuestionnaires = (props: Props) => {
       (value) =>
         (value as FormData["distribution_medium"]).whatsapp ||
         (value as FormData["distribution_medium"]).webPortal ||
-        (value as FormData["distribution_medium"]).sms
+        (value as FormData["distribution_medium"]).sms ||
+        (value as FormData["distribution_medium"]).sdk
     ),
     template: Yup.string().required("Template selection is required"),
   });
@@ -152,6 +199,8 @@ export const CreateNewQuestionnaires = (props: Props) => {
       distribution_medium.push("WHATSAPP");
     if (values.distribution_medium.webPortal) distribution_medium.push("WEB");
     if (values.distribution_medium.sms) distribution_medium.push("SMS");
+    if (values.distribution_medium.sdk) distribution_medium.push("SDK");
+    
 
     return {
       questionnaire_name: values.questionnaire_name,
@@ -203,6 +252,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
   return (
     <Paper elevation={2} sx={{ p: 4 }}>
       <Formik
+        innerRef={formikRef}
         initialValues={initialValues}
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
@@ -222,7 +272,8 @@ export const CreateNewQuestionnaires = (props: Props) => {
           const atLeastOneMedium =
             values.distribution_medium.whatsapp ||
             values.distribution_medium.webPortal ||
-            values.distribution_medium.sms;
+            values.distribution_medium.sms ||
+            values.distribution_medium.sdk;
 
           // Button should be disabled until all validations pass
           const isFormValid =
@@ -315,31 +366,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
               <Box mb={3}>
                 <Typography variant="subtitle1">Distribution Medium</Typography>
                 <Grid container spacing={2}>
-                  <Grid item xs={12} sm={4}>
-                    <Paper variant="outlined" sx={{ p: 2 }}>
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            checked={values.distribution_medium.whatsapp}
-                            onChange={(e) =>
-                              setFieldValue(
-                                "distribution_medium.whatsapp",
-                                e.target.checked
-                              )
-                            }
-                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
-                          />
-                        }
-                        label={
-                          <Box sx={{ display: "flex", alignItems: "center" }}>
-                            <WhatsAppIcon sx={{ mr: 1, color: "#25D366" }} />
-                            WhatsApp
-                          </Box>
-                        }
-                      />
-                    </Paper>
-                  </Grid>
-                  <Grid item xs={12} sm={4}>
+                  <Grid item xs={12} sm={6} md={3}>
                     <Paper variant="outlined" sx={{ p: 2 }}>
                       <FormControlLabel
                         control={
@@ -363,7 +390,31 @@ export const CreateNewQuestionnaires = (props: Props) => {
                       />
                     </Paper>
                   </Grid>
-                  <Grid item xs={12} sm={4}>
+                  <Grid item xs={12} sm={6} md={3}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.distribution_medium.sdk}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "distribution_medium.sdk",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label={
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <PhoneAndroidIcon sx={{ mr: 1, color: "#f97316" }} />
+                            SDK
+                          </Box>
+                        }
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={6} md={3}>
                     <Paper variant="outlined" sx={{ p: 2 }}>
                       <FormControlLabel
                         control={
@@ -382,6 +433,30 @@ export const CreateNewQuestionnaires = (props: Props) => {
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <SmsIcon sx={{ mr: 1, color: "#9c27b0" }} />
                             SMS
+                          </Box>
+                        }
+                      />
+                    </Paper>
+                  </Grid>
+                  <Grid item xs={12} sm={6} md={3}>
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={values.distribution_medium.whatsapp}
+                            onChange={(e) =>
+                              setFieldValue(
+                                "distribution_medium.whatsapp",
+                                e.target.checked
+                              )
+                            }
+                            sx={{ "& .MuiSvgIcon-root": { color: "#6366f1" } }}
+                          />
+                        }
+                        label={
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <WhatsAppIcon sx={{ mr: 1, color: "#25D366" }} />
+                            WhatsApp
                           </Box>
                         }
                       />
@@ -408,15 +483,13 @@ export const CreateNewQuestionnaires = (props: Props) => {
                     <Grid item xs={6} sm={3} key={template.id}>
                       <Card
                         sx={{
-                          cursor: "pointer",
+                          cursor: "not-allowed",
                           border:
                             values.template === template.id
                               ? `2px solid ${template.color}`
                               : "1px solid #e0e0e0",
+                          opacity: 0.6,
                         }}
-                        onClick={() =>
-                          handleTemplateChange(template.id, setFieldValue)
-                        }
                       >
                         <CardContent sx={{ p: 1 }}>
                           <Box
@@ -472,6 +545,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
                           >
                             <Checkbox
                               checked={values.template === template.id}
+                              disabled={true}
                               sx={{
                                 "& .MuiSvgIcon-root": { color: template.color },
                               }}
@@ -498,7 +572,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
                 <Button
                   variant="outlined"
                   startIcon={<RefreshIcon />}
-                  onClick={() => resetForm()}
+                  onClick={handleResetForm}
                   sx={{
                     borderRadius: "5px",
                     color: "#383737ff",

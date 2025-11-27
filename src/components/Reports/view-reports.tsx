@@ -1,5 +1,6 @@
 import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import PauseCircleOutlineIcon from "@mui/icons-material/PauseCircleOutline";
@@ -47,6 +48,7 @@ interface TableRowData {
   completion: number;
   status: string;
   createdDate: string;
+  distributionUrl?: string;
 }
 
 interface QuestionnaireTableProps {
@@ -156,6 +158,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         month: "short",
         day: "numeric",
       }),
+      distributionUrl: q.distribution_url,
     }));
   }, [questionnaires]);
 
@@ -306,6 +309,33 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     setSnackbar((prev) => ({ ...prev, open: false }));
   };
 
+  const handleCopyLink = async (distributionUrl: string | undefined) => {
+    if (!distributionUrl) {
+      setSnackbar({
+        open: true,
+        message: "No distribution link available for this questionnaire",
+        severity: "error",
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(distributionUrl);
+      setSnackbar({
+        open: true,
+        message: "Questionnaire link copied to clipboard!",
+        severity: "success",
+      });
+    } catch (error) {
+      console.error("Failed to copy link:", error);
+      setSnackbar({
+        open: true,
+        message: "Failed to copy link. Please try again.",
+        severity: "error",
+      });
+    }
+  };
+
   const handleStatusUpdate = async (
     newStatus: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED"
   ) => {
@@ -323,7 +353,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         setQuestionnaires((prev) =>
           prev.map((q) =>
             q.questionnaire_id === selectedQuestionnaire.id
-              ? { ...q, status: response.data.data.current_status }
+              ? { ...q, status: newStatus }
               : q
           )
         );
@@ -536,19 +566,47 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
       filterable: false,
       renderCell: (params: GridRenderCellParams<TableRowData>) => (
         <Box display="flex" gap={0.5} justifyContent="center">
-          <IconButton
-            size="small"
-            sx={{ color: "text.secondary" }}
-            onClick={(event) => {
-              event.stopPropagation();
-              handleViewClick(params.row);
-            }}
+         
+          <Tooltip 
+            title={
+              params.row.distributionUrl 
+                ? "Copy Questionnaire Link" 
+                : "No link available"
+            } 
+            arrow 
+            placement="top"
           >
-            <VisibilityOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton size="small" sx={{ color: "text.secondary" }}>
-            <FileDownloadOutlinedIcon fontSize="small" />
-          </IconButton>
+            <span>
+              <IconButton
+                size="small"
+                sx={{ 
+                  color: params.row.distributionUrl ? "primary.main" : "text.disabled",
+                  "&:hover": {
+                    color: params.row.distributionUrl ? "primary.dark" : "text.disabled",
+                  },
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleCopyLink(params.row.distributionUrl);
+                }}
+                disabled={!params.row.distributionUrl}
+              >
+                <ContentCopyOutlinedIcon fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+           <Tooltip title="View Details" arrow placement="top">
+            <IconButton
+              size="small"
+              sx={{ color: "text.secondary" }}
+              onClick={(event) => {
+                event.stopPropagation();
+                handleViewClick(params.row);
+              }}
+            >
+              <VisibilityOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       ),
     },
