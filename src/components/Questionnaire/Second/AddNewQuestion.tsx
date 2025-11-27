@@ -141,7 +141,7 @@ const AddNewQuestion = ({
       }),
       answerOptions: Yup.array().when("questionType", {
         is: (type: string) =>
-          ["dropdown", "checkboxes", "radio"].includes(type),
+          ["dropdown", "checkboxes", "radio", "consent"].includes(type),
         then: (schema) =>
           schema
             .of(
@@ -167,9 +167,10 @@ const AddNewQuestion = ({
       ? trimmedIdentifier
       : trimmedIdentifier || undefined;
 
-    // Auto-generate yes/no options for consent questions
+    // For consent questions, use the answer options from form (editable text, fixed codes)
     let answerOptions = rest.answerOptions;
-    if (rest.questionType === "consent") {
+    if (rest.questionType === "consent" && rest.answerOptions.length !== 2) {
+      // Fallback if somehow options are missing
       answerOptions = [
         {
           text: {
@@ -280,7 +281,6 @@ const AddNewQuestion = ({
               errors,
               `questionTitle.${activeLanguage}`
             );
-
             const identifierTouched = !!getIn(touched, "questionIdentifier");
             const identifierError = getIn(errors, "questionIdentifier");
 
@@ -366,13 +366,31 @@ const AddNewQuestion = ({
                       const newType = e.target.value;
                       setFieldValue("questionType", newType);
 
-                      // Make consent questions required
+                      // Make consent questions required and initialize with default options
                       if (newType === "consent") {
                         setFieldValue("isRequired", true);
-                        setFieldValue("answerOptions", []);
+                        setFieldValue("answerOptions", [
+                          {
+                            text: {
+                              english: "Yes",
+                              sinhala: "ඔව්",
+                              tamil: "ஆம்",
+                            },
+                            code: "yes",
+                          },
+                          {
+                            text: {
+                              english: "No",
+                              sinhala: "නැත",
+                              tamil: "இல்லை",
+                            },
+                            code: "no",
+                          },
+                        ]);
                       } else if (values.questionType === "consent") {
                         // Reset when switching away from consent
                         setFieldValue("isRequired", false);
+                        setFieldValue("answerOptions", []);
                       }
                     }}
                   >
@@ -404,39 +422,20 @@ const AddNewQuestion = ({
                   )}
                 </Box>
 
-                {/* Consent Type Helper Message */}
-                {values.questionType === "consent" && (
-                  <Box
-                    mb={3}
-                    sx={{
-                      p: 2,
-                      backgroundColor: "#f3e8ff",
-                      borderRadius: "8px",
-                      border: "1px solid #d8b4fe",
-                    }}
-                  >
-                    <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
-                      ℹ️ Consent Question
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      This is a Yes/No question for user consent. The system
-                      will automatically handle the response options (Yes/No).
-                      No need to add answer options manually.
-                    </Typography>
-                  </Box>
-                )}
+                
 
                 {/* Answer Options */}
                 {(values.questionType === "dropdown" ||
                   values.questionType === "checkboxes" ||
-                  values.questionType === "radio") && (
+                  values.questionType === "radio" ||
+                  values.questionType === "consent") && (
                   <Box mb={2}>
                     <Typography
                       variant="body1"
                       fontWeight={500}
                       sx={{ mb: 0.5 }}
                     >
-                      Answer Options
+                      Answer Options {values.questionType === "consent" && "(Fixed: 2 options)"}
                     </Typography>
 
                     {touched.answerOptions &&
@@ -475,14 +474,15 @@ const AddNewQuestion = ({
                                 >
                                   Option {index + 1}
                                 </Typography>
-                                <IconButton
-                                  onClick={() => remove(index)}
-                                  size="small"
-                                  sx={{ color: "#f44336" }}
-                                  disabled={values.questionType === "consent"}
-                                >
-                                  <DeleteOutlineIcon fontSize="small" />
-                                </IconButton>
+                                {values.questionType !== "consent" && (
+                                  <IconButton
+                                    onClick={() => remove(index)}
+                                    size="small"
+                                    sx={{ color: "#f44336" }}
+                                  >
+                                    <DeleteOutlineIcon fontSize="small" />
+                                  </IconButton>
+                                )}
                               </Box>
                               <TextFieldWrapper
                                 name={`answerOptions[${index}].text.${activeLanguage}`}
@@ -497,39 +497,44 @@ const AddNewQuestion = ({
                                 fullWidth
                                 size="small"
                                 label="Value"
+                                disabled={values.questionType === "consent"}
+                                InputProps={{
+                                  readOnly: values.questionType === "consent",
+                                }}
                               />
                             </Box>
                           ))}
 
-                          <Button
-                            fullWidth
-                            variant="outlined"
-                            startIcon={<AddIcon />}
-                            onClick={() =>
-                              push({
-                                text: {
-                                  english: "",
-                                  sinhala: "",
-                                  tamil: "",
+                          {values.questionType !== "consent" && (
+                            <Button
+                              fullWidth
+                              variant="outlined"
+                              startIcon={<AddIcon />}
+                              onClick={() =>
+                                push({
+                                  text: {
+                                    english: "",
+                                    sinhala: "",
+                                    tamil: "",
+                                  },
+                                  code: "",
+                                })
+                              }
+                              sx={{
+                                mt: 1,
+                                borderColor: "#e1d4fe",
+                                backgroundColor: "#f5f0ff",
+                                color: "#8b5cf6",
+                                "&:hover": {
+                                  borderColor: "#d4c5fe",
+                                  backgroundColor: "#ebe4ff",
                                 },
-                                code: "",
-                              })
-                            }
-                            disabled={values.questionType === "consent"}
-                            sx={{
-                              mt: 1,
-                              borderColor: "#e1d4fe",
-                              backgroundColor: "#f5f0ff",
-                              color: "#8b5cf6",
-                              "&:hover": {
-                                borderColor: "#d4c5fe",
-                                backgroundColor: "#ebe4ff",
-                              },
-                              textTransform: "none",
-                            }}
-                          >
-                            Add Option
-                          </Button>
+                                textTransform: "none",
+                              }}
+                            >
+                              Add Option
+                            </Button>
+                          )}
                         </>
                       )}
                     </FieldArray>
