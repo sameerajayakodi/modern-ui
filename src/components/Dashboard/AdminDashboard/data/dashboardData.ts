@@ -1,6 +1,6 @@
+import AssignmentIcon from "@mui/icons-material/Assignment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DescriptionIcon from "@mui/icons-material/Description";
-import GroupIcon from "@mui/icons-material/Group";
+import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 
 export interface SummaryCardData {
@@ -41,46 +41,46 @@ export interface TableRowData {
   createdDate: string;
 }
 
-// Sample data
+// Sample data with purple theme
 export const summaryData: SummaryCardData[] = [
   {
     title: "Total Questionnaires",
-    value: 156,
+    value: 234,
     trend: "up",
-    diff: 23,
+    diff: 18,
     timeFrame: "vs last month",
-    color: "#E3F2FD",
-    iconColor: "#2196F3",
-    icon: DescriptionIcon,
+    color: "#f3e8ff", // Light purple
+    iconColor: "#8a38f5", // Purple
+    icon: AssignmentIcon,
   },
   {
     title: "Total Responses",
-    value: "12,847",
+    value: "15,642",
     trend: "up",
-    diff: 15,
+    diff: 12,
     timeFrame: "vs last month",
-    color: "#FCE4EC",
-    iconColor: "#E91E63",
-    icon: GroupIcon,
+    color: "#d1fae5", // Light green
+    iconColor: "#10b981", // Green
+    icon: PeopleIcon,
   },
   {
     title: "Avg. Completion Rate",
-    value: "78%",
+    value: "82%",
     trend: "up",
-    diff: 5,
+    diff: 4,
     timeFrame: "vs last month",
-    color: "#E8F5E9",
-    iconColor: "#4CAF50",
+    color: "#dbeafe", // Light blue
+    iconColor: "#3b82f6", // Blue
     icon: CheckCircleIcon,
   },
   {
-    title: "Active Surveys",
-    value: 42,
-    trend: "down",
-    diff: 8,
+    title: "Active Questionnaires",
+    value: 56,
+    trend: "up",
+    diff: 7,
     timeFrame: "vs last month",
-    color: "#FFF3E0",
-    iconColor: "#FF9800",
+    color: "#fef3c7", // Light yellow
+    iconColor: "#f59e0b", // Orange/Yellow
     icon: TrendingUpIcon,
   },
 ];
@@ -102,106 +102,125 @@ export const chartData: ChartData = {
   ],
   series: [
     {
-      name: "Email Campaigns",
-      data: [120, 200, 148, 162, 178, 195, 210, 225, 240, 258, 275, 290],
-      color: "#90CAF9",
+      name: "WhatsApp",
+      data: [145, 178, 195, 210, 225, 248, 265, 282, 298, 315, 332, 350],
+      color: "#8a38f5", // Purple
     },
     {
-      name: "SMS Surveys",
-      data: [85, 92, 105, 118, 132, 145, 158, 172, 185, 198, 210, 225],
-      color: "#FFCC80",
+      name: "Web Portal",
+      data: [95, 112, 125, 138, 152, 168, 185, 202, 218, 235, 248, 265],
+      color: "#10b981", // Green
     },
     {
-      name: "Web Forms",
-      data: [65, 78, 85, 95, 110, 125, 140, 155, 170, 185, 195, 210],
-      color: "#A5D6A7",
+      name: "SMS",
+      data: [68, 82, 95, 108, 122, 135, 148, 162, 175, 188, 198, 215],
+      color: "#f59e0b", // Orange
     },
     {
-      name: "Social Media",
-      data: [45, 52, 58, 65, 75, 85, 95, 105, 115, 125, 135, 145],
-      color: "#CE93D8",
+      name: "SDK",
+      data: [42, 55, 68, 78, 92, 105, 118, 132, 145, 158, 168, 182],
+      color: "#3b82f6", // Blue
     },
   ],
 };
 
 export const donutData: DonutDataItem[] = [
-  { label: "Completed", value: 68, color: "#2196F3" },
-  { label: "Partial", value: 22, color: "#4CAF50" },
-  { label: "Abandoned", value: 7, color: "#F44336" },
-  { label: "In Progress", value: 3, color: "#FF9800" },
+  { label: "Active", value: 45, color: "#10b981" }, // Green
+  { label: "Draft", value: 28, color: "#f59e0b" }, // Orange
+  { label: "Completed", value: 18, color: "#8a38f5" }, // Purple
+  { label: "Paused", value: 6, color: "#6b7280" }, // Gray
+  { label: "Archived", value: 3, color: "#ef4444" }, // Red
 ];
 
 export const tableData: TableRowData[] = [
   {
     id: "1",
-    name: "Customer Satisfaction Survey Q4 2024",
-    questionnaireId: "QAD5832",
-    responses: 1250,
-    completion: 87,
-    status: "Active",
-    createdDate: "2024-10-01",
+    name: "Customer Satisfaction Survey 2025",
+    questionnaireId: "2548",
+    responses: 1850,
+    completion: 89,
+    status: "ACTIVE",
+    createdDate: "2025-01-15",
   },
   {
     id: "2",
-    name: "Product Feedback - Mobile App v2.1",
-    questionnaireId: "QAD26123",
-    responses: 3420,
+    name: "Product Feedback - Mobile App v3.2",
+    questionnaireId: "3762",
+    responses: 2430,
     completion: 92,
-    status: "Active",
-    createdDate: "2024-09-15",
+    status: "ACTIVE",
+    createdDate: "2025-01-10",
   },
   {
     id: "3",
-    name: "Market Research - E-commerce Trends",
-    questionnaireId: "QAD66532",
-    responses: 2156,
+    name: "Employee Engagement Survey Q1",
+    questionnaireId: "4891",
+    responses: 845,
     completion: 78,
-    status: "Active",
-    createdDate: "2024-08-20",
+    status: "ACTIVE",
+    createdDate: "2025-01-05",
   },
   {
     id: "4",
-    name: "Employee Engagement Survey 2024",
-    questionnaireId: "QAD76547",
-    responses: 485,
-    completion: 95,
-    status: "Active",
-    createdDate: "2024-11-01",
+    name: "Healthcare Provider Assessment",
+    questionnaireId: "5123",
+    responses: 1256,
+    completion: 85,
+    status: "PAUSED",
+    createdDate: "2024-12-28",
   },
   {
     id: "5",
-    name: "Healthcare Provider Feedback",
-    questionnaireId: "QAD88912",
-    responses: 892,
-    completion: 83,
-    status: "Active",
-    createdDate: "2024-07-10",
+    name: "Market Research - E-commerce Trends",
+    questionnaireId: "6347",
+    responses: 3120,
+    completion: 94,
+    status: "COMPLETED",
+    createdDate: "2024-12-20",
   },
   {
     id: "6",
-    name: "Education Platform User Survey",
-    questionnaireId: "QAD99345",
+    name: "Education Platform User Experience",
+    questionnaireId: "7456",
     responses: 1678,
-    completion: 76,
-    status: "Active",
-    createdDate: "2024-06-05",
+    completion: 81,
+    status: "ACTIVE",
+    createdDate: "2024-12-15",
   },
   {
     id: "7",
-    name: "Financial Services Customer Experience",
-    questionnaireId: "QAD11234",
-    responses: 734,
-    completion: 89,
-    status: "Active",
-    createdDate: "2024-05-12",
+    name: "Financial Services Customer Feedback",
+    questionnaireId: "8592",
+    responses: 892,
+    completion: 76,
+    status: "DRAFT",
+    createdDate: "2024-12-10",
   },
   {
     id: "8",
     name: "Retail Shopping Experience Survey",
-    questionnaireId: "QAD44567",
-    responses: 2156,
-    completion: 71,
-    status: "Active",
-    createdDate: "2024-04-18",
+    questionnaireId: "9634",
+    responses: 2145,
+    completion: 88,
+    status: "ACTIVE",
+    createdDate: "2024-12-05",
+  },
+  {
+    id: "9",
+    name: "Travel Industry Customer Insights",
+    questionnaireId: "1847",
+    responses: 1534,
+    completion: 83,
+    status: "ACTIVE",
+    createdDate: "2024-11-28",
+  },
+  {
+    id: "10",
+    name: "Restaurant Dining Experience Feedback",
+    questionnaireId: "2956",
+    responses: 967,
+    completion: 79,
+    status: "COMPLETED",
+    createdDate: "2024-11-20",
   },
 ];
