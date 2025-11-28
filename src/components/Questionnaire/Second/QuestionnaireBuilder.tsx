@@ -201,6 +201,29 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
 
   const [currentQuestions, setCurrentQuestions] = useState<Question[]>([]);
   const [hasShownRestoreMessage, setHasShownRestoreMessage] = useState(false);
+  
+  // Delete Question Confirmation Dialog State
+  const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{
+    open: boolean;
+    questionId: string | null;
+    questionText: string;
+  }>({
+    open: false,
+    questionId: null,
+    questionText: "",
+  });
+  
+  // Store Formik context for delete confirmation
+  const [formikContext, setFormikContext] = useState<{
+    values: FormData | null;
+    setValues: any;
+  }>({
+    values: null,
+    setValues: null,
+  });
+  
+  // Clear Saved Questions Confirmation Dialog State
+  const [clearSavedConfirmDialog, setClearSavedConfirmDialog] = useState(false);
 
   // Handler to update both local and Redux language state
   const handleLanguageChange = (language: Language) => {
@@ -503,19 +526,52 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     setValues({ ...values, questions: items });
   };
 
-  const removeQuestion = (
+  const handleDeleteClick = (
     questionId: string,
-    values: FormData,
-    setValues: any
+    questionText: string,
+    activeLanguage: Language
   ) => {
-    setValues({
-      ...values,
-      questions: values.questions.filter((q) => q.id !== questionId),
+    setDeleteConfirmDialog({
+      open: true,
+      questionId: questionId,
+      questionText: questionText || "Untitled Question",
+    });
+  };
+
+  const confirmDeleteQuestion = () => {
+    if (!deleteConfirmDialog.questionId || !formikContext.values || !formikContext.setValues) return;
+
+    formikContext.setValues({
+      ...formikContext.values,
+      questions: formikContext.values.questions.filter(
+        (q) => q.id !== deleteConfirmDialog.questionId
+      ),
     });
 
     // Also remove from Redux
-    dispatch(removeQuestionFromRedux(questionId));
-    openSnackBar("Question removed", "info", 2000);
+    dispatch(removeQuestionFromRedux(deleteConfirmDialog.questionId));
+    openSnackBar("Question removed successfully", "success", 2000);
+    
+    // Close dialog
+    setDeleteConfirmDialog({ open: false, questionId: null, questionText: "" });
+  };
+
+  const cancelDeleteQuestion = () => {
+    setDeleteConfirmDialog({ open: false, questionId: null, questionText: "" });
+  };
+
+  const handleClearSavedClick = () => {
+    setClearSavedConfirmDialog(true);
+  };
+
+  const confirmClearSaved = () => {
+    dispatch(clearQuestionnaire());
+    openSnackBar("All saved questions cleared successfully", "success", 2000);
+    setClearSavedConfirmDialog(false);
+  };
+
+  const cancelClearSaved = () => {
+    setClearSavedConfirmDialog(false);
   };
 
   const handleSubmit = async (
@@ -940,16 +996,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             </Box>
             <Button
               size="small"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Clear all saved questions? This cannot be undone."
-                  )
-                ) {
-                  dispatch(clearQuestionnaire());
-                  openSnackBar("All saved questions cleared", "info", 2000);
-                }
-              }}
+              onClick={handleClearSavedClick}
               sx={{
                 textTransform: "none",
                 color: "error.main",
@@ -979,6 +1026,11 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
           isValid,
           dirty,
         }) => {
+          // Store formik context for delete confirmation dialog
+          React.useEffect(() => {
+            setFormikContext({ values, setValues });
+          }, [values, setValues]);
+
           // Allow create if: form is valid AND (form is dirty OR has questions from Redux)
           const hasContent = values.questions.length > 0 || dirty;
           const isCreateDisabled = !isValid || !hasContent || isSubmitting;
@@ -1259,10 +1311,10 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                                             <IconButton
                                               color="error"
                                               onClick={() =>
-                                                removeQuestion(
+                                                handleDeleteClick(
                                                   question.id,
-                                                  values,
-                                                  setValues
+                                                  question.text[activeLanguage] || "",
+                                                  activeLanguage
                                                 )
                                               }
                                               size="small"
@@ -1631,6 +1683,256 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             }}
           >
             Done
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Question Confirmation Dialog */}
+      <Dialog
+        open={deleteConfirmDialog.open}
+        onClose={cancelDeleteQuestion}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            px: 3,
+            py: 2,
+          },
+        }}
+      >
+        <Box sx={{ textAlign: "center", pt: 4, pb: 2 }}>
+          {/* Warning Icon Circle */}
+          <Box
+            sx={{
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              border: "4px solid #ef4444",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              backgroundColor: "#fee2e2",
+            }}
+          >
+            <DeleteOutlineIcon
+              sx={{
+                fontSize: 48,
+                color: "#ef4444",
+              }}
+            />
+          </Box>
+
+          {/* Title */}
+          <Typography
+            variant="h5"
+            fontWeight={600}
+            gutterBottom
+            sx={{ color: "#1f2937", mb: 2 }}
+          >
+            Delete Question?
+          </Typography>
+
+          {/* Description */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mb: 3,
+              px: 2,
+              lineHeight: 1.6,
+              fontSize: "0.95rem",
+            }}
+          >
+            Are you sure you want to delete{" "}
+            <Box
+              component="span"
+              sx={{
+                fontWeight: 600,
+                color: "#1f2937",
+              }}
+            >
+              "{deleteConfirmDialog.questionText}"
+            </Box>
+            ? This action cannot be undone.
+          </Typography>
+        </Box>
+
+        {/* Actions */}
+        <DialogActions
+          sx={{
+            px: 3,
+            pb: 3,
+            pt: 0,
+            gap: 2,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            variant="contained"
+            onClick={cancelDeleteQuestion}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#9ca3af",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#6b7280",
+              },
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={confirmDeleteQuestion}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#ef4444",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#dc2626",
+              },
+            }}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Clear Saved Questions Confirmation Dialog */}
+      <Dialog
+        open={clearSavedConfirmDialog}
+        onClose={cancelClearSaved}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            px: 3,
+            py: 2,
+          },
+        }}
+      >
+        <Box sx={{ textAlign: "center", pt: 4, pb: 2 }}>
+          {/* Warning Icon Circle */}
+          <Box
+            sx={{
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              border: "4px solid #ef4444",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              backgroundColor: "#fee2e2",
+            }}
+          >
+            <DeleteOutlineIcon
+              sx={{
+                fontSize: 48,
+                color: "#ef4444",
+              }}
+            />
+          </Box>
+
+          {/* Title */}
+          <Typography
+            variant="h5"
+            fontWeight={600}
+            gutterBottom
+            sx={{ color: "#1f2937", mb: 2 }}
+          >
+            Clear All Saved Questions?
+          </Typography>
+
+          {/* Description */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mb: 3,
+              px: 2,
+              lineHeight: 1.6,
+              fontSize: "0.95rem",
+            }}
+          >
+            Are you sure you want to clear all{" "}
+            <Box
+              component="span"
+              sx={{
+                fontWeight: 600,
+                color: "#ef4444",
+              }}
+            >
+              {questionsCount} saved question{questionsCount !== 1 ? "s" : ""}
+            </Box>
+            ? This action cannot be undone and all your progress will be lost.
+          </Typography>
+        </Box>
+
+        {/* Actions */}
+        <DialogActions
+          sx={{
+            px: 3,
+            pb: 3,
+            pt: 0,
+            gap: 2,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            variant="contained"
+            onClick={cancelClearSaved}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#9ca3af",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#6b7280",
+              },
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={confirmClearSaved}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#ef4444",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#dc2626",
+              },
+            }}
+          >
+            Clear All
           </Button>
         </DialogActions>
       </Dialog>
