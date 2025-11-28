@@ -84,7 +84,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     id: string;
     status: string;
   } | null>(null);
-  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -98,10 +98,12 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     open: boolean;
     newStatus: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED" | null;
     statusLabel: string;
+    questionnaireId: string | null;
   }>({
     open: false,
     newStatus: null,
     statusLabel: "",
+    questionnaireId: null,
   });
 
   // Get icon for status
@@ -368,28 +370,33 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
       open: true,
       newStatus: newStatus,
       statusLabel: statusLabels[newStatus],
+      questionnaireId: selectedQuestionnaire.id,
     });
     handleStatusMenuClose();
   };
 
   const confirmStatusUpdate = async () => {
-    if (!selectedQuestionnaire || !confirmDialog.newStatus) return;
+    if (!confirmDialog.questionnaireId || !confirmDialog.newStatus) return;
 
-    setUpdatingStatus(true);
-    setConfirmDialog({ open: false, newStatus: null, statusLabel: "" });
+    // Store the status before clearing the dialog
+    const statusToUpdate = confirmDialog.newStatus;
+    const questionnaireId = confirmDialog.questionnaireId;
+
+    setUpdatingStatus(questionnaireId);
+    setConfirmDialog({ open: false, newStatus: null, statusLabel: "", questionnaireId: null });
 
     try {
       const response = await updateQuestionnaireStatus(
-        selectedQuestionnaire.id,
-        confirmDialog.newStatus
+        questionnaireId,
+        statusToUpdate
       );
 
       if (response.isSuccess && response.data) {
         // Update the local state immediately for better UX
         setQuestionnaires((prev) =>
           prev.map((q) =>
-            q.questionnaire_id === selectedQuestionnaire.id
-              ? { ...q, status: confirmDialog.newStatus! }
+            q.questionnaire_id === questionnaireId
+              ? { ...q, status: statusToUpdate }
               : q
           )
         );
@@ -399,7 +406,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           open: true,
           message:
             response.data.comment ||
-            `Questionnaire status updated to ${confirmDialog.newStatus}`,
+            `Questionnaire status updated to ${statusToUpdate}`,
           severity: "success",
         });
 
@@ -422,12 +429,12 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         severity: "error",
       });
     } finally {
-      setUpdatingStatus(false);
+      setUpdatingStatus(null);
     }
   };
 
   const handleCancelConfirmation = () => {
-    setConfirmDialog({ open: false, newStatus: null, statusLabel: "" });
+    setConfirmDialog({ open: false, newStatus: null, statusLabel: "", questionnaireId: null });
     setSelectedQuestionnaire(null);
   };
 
@@ -534,7 +541,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           >
             <Box
               onClick={(event) => {
-                if (hasTransitions) {
+                if (hasTransitions && updatingStatus !== params.row.id) {
                   handleStatusClick(
                     event,
                     params.row.id,
@@ -546,37 +553,45 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 0.5,
-                cursor: hasTransitions ? "pointer" : "default",
+                cursor: hasTransitions && updatingStatus !== params.row.id ? "pointer" : "default",
                 padding: "4px 8px",
                 borderRadius: "16px",
                 backgroundColor: statusStyle.backgroundColor,
                 border: statusStyle.border,
                 transition: "all 0.2s ease-in-out",
                 "&:hover": {
-                  backgroundColor: hasTransitions
+                  backgroundColor: hasTransitions && updatingStatus !== params.row.id
                     ? statusStyle.hoverBg
                     : statusStyle.backgroundColor,
                 },
+                minWidth: 80,
+                justifyContent: "center",
               }}
             >
-              <Typography
-                variant="body2"
-                sx={{
-                  color: statusStyle.color,
-                  fontWeight: 600,
-                  fontSize: "0.75rem",
-                  textTransform: "capitalize",
-                }}
-              >
-                {params.value as string}
-              </Typography>
-              {hasTransitions && (
-                <ExpandMoreIcon
-                  sx={{
-                    fontSize: "16px",
-                    color: statusStyle.color,
-                  }}
-                />
+              {updatingStatus === params.row.id ? (
+                <CircularProgress size={16} sx={{ color: statusStyle.color }} />
+              ) : (
+                <>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: statusStyle.color,
+                      fontWeight: 600,
+                      fontSize: "0.75rem",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {params.value as string}
+                  </Typography>
+                  {hasTransitions && (
+                    <ExpandMoreIcon
+                      sx={{
+                        fontSize: "16px",
+                        color: statusStyle.color,
+                      }}
+                    />
+                  )}
+                </>
               )}
             </Box>
           </Tooltip>
@@ -980,7 +995,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           <Button
             variant="contained"
             onClick={handleCancelConfirmation}
-            disabled={updatingStatus}
+            disabled={!!updatingStatus}
             sx={{
               borderRadius: 1.5,
               textTransform: "none",
@@ -1005,7 +1020,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           <Button
             variant="contained"
             onClick={confirmStatusUpdate}
-            disabled={updatingStatus}
+            disabled={!!updatingStatus}
             startIcon={
               updatingStatus ? (
                 <CircularProgress size={18} color="inherit" />
