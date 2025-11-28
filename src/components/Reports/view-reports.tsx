@@ -15,6 +15,10 @@ import {
   Card,
   CardContent,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControl,
   IconButton,
   InputAdornment,
@@ -89,6 +93,15 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     open: false,
     message: "",
     severity: "success",
+  });
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    newStatus: "DRAFT" | "ACTIVE" | "PAUSED" | "COMPLETED" | "ARCHIVED" | null;
+    statusLabel: string;
+  }>({
+    open: false,
+    newStatus: null,
+    statusLabel: "",
   });
 
   // Get icon for status
@@ -341,11 +354,34 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
   ) => {
     if (!selectedQuestionnaire) return;
 
+    // Get status label
+    const statusLabels: Record<string, string> = {
+      DRAFT: "Draft",
+      ACTIVE: "Active",
+      PAUSED: "Paused",
+      COMPLETED: "Completed",
+      ARCHIVED: "Archived",
+    };
+
+    // Show confirmation dialog
+    setConfirmDialog({
+      open: true,
+      newStatus: newStatus,
+      statusLabel: statusLabels[newStatus],
+    });
+    handleStatusMenuClose();
+  };
+
+  const confirmStatusUpdate = async () => {
+    if (!selectedQuestionnaire || !confirmDialog.newStatus) return;
+
     setUpdatingStatus(true);
+    setConfirmDialog({ open: false, newStatus: null, statusLabel: "" });
+
     try {
       const response = await updateQuestionnaireStatus(
         selectedQuestionnaire.id,
-        newStatus
+        confirmDialog.newStatus
       );
 
       if (response.isSuccess && response.data) {
@@ -353,7 +389,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
         setQuestionnaires((prev) =>
           prev.map((q) =>
             q.questionnaire_id === selectedQuestionnaire.id
-              ? { ...q, status: newStatus }
+              ? { ...q, status: confirmDialog.newStatus! }
               : q
           )
         );
@@ -363,11 +399,11 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           open: true,
           message:
             response.data.comment ||
-            `Questionnaire status updated to ${newStatus}`,
+            `Questionnaire status updated to ${confirmDialog.newStatus}`,
           severity: "success",
         });
 
-        handleStatusMenuClose();
+        setSelectedQuestionnaire(null);
         // Optionally refresh from server
         // fetchQuestionnaires();
       } else {
@@ -388,6 +424,11 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     } finally {
       setUpdatingStatus(false);
     }
+  };
+
+  const handleCancelConfirmation = () => {
+    setConfirmDialog({ open: false, newStatus: null, statusLabel: "" });
+    setSelectedQuestionnaire(null);
   };
 
   const columns: GridColDef[] = [
@@ -839,6 +880,159 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* Confirmation Dialog */}
+      <Dialog
+        open={confirmDialog.open}
+        onClose={handleCancelConfirmation}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            px: 3,
+            py: 2,
+          },
+        }}
+      >
+        <Box sx={{ textAlign: "center", pt: 4, pb: 2 }}>
+          {/* Icon Circle */}
+          <Box
+            sx={{
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              border: "4px solid #8a38f5",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              backgroundColor: "#f3e8ff",
+            }}
+          >
+            <Typography
+              sx={{
+                fontSize: "48px",
+                fontWeight: 300,
+                color: "#8a38f5",
+                lineHeight: 1,
+              }}
+            >
+              ?
+            </Typography>
+          </Box>
+
+          {/* Title */}
+          <Typography
+            variant="h5"
+            fontWeight={600}
+            gutterBottom
+            sx={{ color: "#1f2937", mb: 2 }}
+          >
+            Are you sure?
+          </Typography>
+
+          {/* Description */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ 
+              mb: 3, 
+              px: 2,
+              lineHeight: 1.6,
+              fontSize: "0.95rem"
+            }}
+          >
+            Do you really want to change the status from{" "}
+            <Box
+              component="span"
+              sx={{
+                fontWeight: 600,
+                color: getStatusStyle(selectedQuestionnaire?.status || "").color,
+              }}
+            >
+              {selectedQuestionnaire?.status}
+            </Box>
+            {" "}to{" "}
+            <Box
+              component="span"
+              sx={{
+                fontWeight: 600,
+                color: getStatusStyle(confirmDialog.newStatus || "").color,
+              }}
+            >
+              {confirmDialog.statusLabel}
+            </Box>
+            ? This action will update the questionnaire status.
+          </Typography>
+        </Box>
+
+        {/* Actions */}
+        <DialogActions 
+          sx={{ 
+            px: 3, 
+            pb: 3, 
+            pt: 0, 
+            gap: 2,
+            justifyContent: "center"
+          }}
+        >
+          <Button
+            variant="contained"
+            onClick={handleCancelConfirmation}
+            disabled={updatingStatus}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#9ca3af",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#6b7280",
+              },
+              "&:disabled": {
+                backgroundColor: "#d1d5db",
+                color: "#9ca3af",
+              },
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={confirmStatusUpdate}
+            disabled={updatingStatus}
+            startIcon={
+              updatingStatus ? (
+                <CircularProgress size={18} color="inherit" />
+              ) : null
+            }
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#8a38f5",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": { 
+                backgroundColor: "#7c2fd6" 
+              },
+              "&:disabled": {
+                backgroundColor: "#c4b5fd",
+              },
+            }}
+          >
+            {updatingStatus ? "Updating..." : "Confirm"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Card>
   );
 }

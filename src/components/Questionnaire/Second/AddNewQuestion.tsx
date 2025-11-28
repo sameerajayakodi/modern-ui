@@ -231,7 +231,6 @@ const AddNewQuestion = ({
           }}
         >
           <Typography variant="h5">Add New Question</Typography>
-          <SettingsIcon sx={{ color: "#666" }} />
         </Box>
 
         {/* Language Navigation using LanguageTabs component */}

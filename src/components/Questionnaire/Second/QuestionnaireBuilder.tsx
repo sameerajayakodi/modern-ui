@@ -1460,68 +1460,124 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         onClose={() => setSuccessDialogOpen(false)}
         maxWidth="sm"
         fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            px: 3,
+            py: 2,
+          },
+        }}
       >
-        <DialogTitle sx={{ textAlign: "center", pt: 3 }}>
-          <CheckCircleOutlineIcon
-            sx={{ fontSize: 48, color: "success.main", mb: 1 }}
-          />
-          <Typography variant="h5" fontWeight="bold">
+        <Box sx={{ textAlign: "center", pt: 4, pb: 2 }}>
+          {/* Success Icon Circle */}
+          <Box
+            sx={{
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              border: "4px solid #10b981",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              backgroundColor: "#d1fae5",
+            }}
+          >
+            <CheckCircleOutlineIcon
+              sx={{
+                fontSize: 48,
+                color: "#10b981",
+              }}
+            />
+          </Box>
+
+          {/* Title */}
+          <Typography
+            variant="h5"
+            fontWeight={600}
+            gutterBottom
+            sx={{ color: "#1f2937", mb: 2 }}
+          >
             Questionnaire Created!
           </Typography>
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 1, mb: 2, textAlign: "center" }}>
-            <Typography variant="body1" color="text.secondary" gutterBottom>
-              Your questionnaire is ready. Share the link below:
-            </Typography>
-            <Box
+
+          {/* Description */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mb: 3,
+              px: 2,
+              lineHeight: 1.6,
+              fontSize: "0.95rem",
+            }}
+          >
+            Your questionnaire is ready. Share the link below:
+          </Typography>
+
+          {/* Link Box */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              backgroundColor: "#f3e8ff",
+              p: 2,
+              borderRadius: 2,
+              border: "2px solid #8a38f5",
+              mx: 2,
+            }}
+          >
+            <Typography
+              variant="body2"
               sx={{
-                display: "flex",
-                alignItems: "center",
-                backgroundColor: "#f5f5f5",
-                p: 2,
-                borderRadius: 2,
-                mt: 2,
-                border: "1px solid #e0e0e0",
+                flexGrow: 1,
+                fontFamily: "monospace",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                mr: 1,
+                textAlign: "left",
+                color: "#1f2937",
+                fontWeight: 500,
+                fontSize: "0.875rem",
               }}
             >
-              <Typography
-                variant="body2"
-                sx={{
-                  flexGrow: 1,
-                  fontFamily: "monospace",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  mr: 1,
-                  textAlign: "left",
-                  color: "#333",
-                  fontWeight: 500,
-                }}
-              >
-                {generatedUrl}
-              </Typography>
-              <IconButton
-                onClick={() => {
-                  navigator.clipboard.writeText(generatedUrl);
-                  openSnackBar("Link copied to clipboard!", "success", 2000);
-                }}
-                size="small"
-                sx={{
-                  color: "primary.main",
-                  backgroundColor: "#fff",
-                  "&:hover": { backgroundColor: "#f0f0f0" },
-                }}
-              >
-                <ContentCopyIcon fontSize="small" />
-              </IconButton>
-            </Box>
+              {generatedUrl}
+            </Typography>
+            <IconButton
+              onClick={() => {
+                navigator.clipboard.writeText(generatedUrl);
+                openSnackBar("Link copied to clipboard!", "success", 2000);
+              }}
+              size="small"
+              sx={{
+                color: "#8a38f5",
+                backgroundColor: "#fff",
+                border: "1px solid #8a38f5",
+                "&:hover": {
+                  backgroundColor: "#f3e8ff",
+                  borderColor: "#7c2fd6",
+                },
+              }}
+            >
+              <ContentCopyIcon fontSize="small" />
+            </IconButton>
           </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0, justifyContent: "center", gap: 2 }}>
+        </Box>
+
+        {/* Actions */}
+        <DialogActions
+          sx={{
+            px: 3,
+            pb: 3,
+            pt: 2,
+            gap: 2,
+            justifyContent: "center",
+          }}
+        >
           <Button
             startIcon={<ShareIcon />}
-            variant="outlined"
+            variant="contained"
             onClick={() => {
               if (navigator.share) {
                 navigator
@@ -1538,7 +1594,20 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                 );
               }
             }}
-            sx={{ borderRadius: 2, textTransform: "none", px: 3 }}
+            sx={{
+              borderRadius: 1.5,
+              textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#9ca3af",
+              color: "#fff",
+              minWidth: 110,
+              "&:hover": {
+                backgroundColor: "#6b7280",
+              },
+            }}
           >
             Share
           </Button>
@@ -1549,10 +1618,15 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
               navigate("/reports/home");
             }}
             sx={{
-              borderRadius: 2,
+              borderRadius: 1.5,
               textTransform: "none",
               px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
               backgroundColor: "#10b981",
+              color: "#fff",
+              minWidth: 110,
               "&:hover": { backgroundColor: "#059669" },
             }}
           >

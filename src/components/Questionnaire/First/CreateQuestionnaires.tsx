@@ -609,54 +609,129 @@ export const CreateNewQuestionnaires = (props: Props) => {
       <Dialog
         open={showContinueDialog}
         onClose={() => setShowContinueDialog(false)}
-        maxWidth="sm"
+        maxWidth="xs"
         fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            px: 3,
+            py: 2,
+          },
+        }}
       >
-        <DialogTitle sx={{ fontWeight: 600, color: "#1f2937" }}>
-          Continue Previous Questionnaire?
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ mb: 2 }}>
-            You have{" "}
-            <strong>
-              {questionsCount} question{questionsCount !== 1 ? "s" : ""}
-            </strong>{" "}
-            saved from a previous session.
-          </DialogContentText>
-          <DialogContentText>
-            Would you like to continue building that questionnaire or start a
-            new one?
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button
-            onClick={handleStartFresh}
-            variant="outlined"
+        <Box sx={{ textAlign: "center", pt: 4, pb: 2 }}>
+          {/* Icon Circle */}
+          <Box
             sx={{
+              width: 80,
+              height: 80,
+              borderRadius: "50%",
+              border: "4px solid #8a38f5",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              backgroundColor: "#f3e8ff",
+            }}
+          >
+            <Typography
+              sx={{
+                fontSize: "48px",
+                fontWeight: 300,
+                color: "#8a38f5",
+                lineHeight: 1,
+              }}
+            >
+              ?
+            </Typography>
+          </Box>
+
+          {/* Title */}
+          <Typography
+            variant="h5"
+            fontWeight={600}
+            gutterBottom
+            sx={{ color: "#1f2937", mb: 2 }}
+          >
+            Continue Previous Questionnaire?
+          </Typography>
+
+          {/* Description */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mb: 3,
+              px: 2,
+              lineHeight: 1.6,
+              fontSize: "0.95rem",
+            }}
+          >
+            You have{" "}
+            <Box
+              component="span"
+              sx={{
+                fontWeight: 600,
+                color: "#8a38f5",
+              }}
+            >
+              {questionsCount} question{questionsCount !== 1 ? "s" : ""}
+            </Box>{" "}
+            saved from a previous session. Would you like to continue building
+            that questionnaire or start a new one?
+          </Typography>
+        </Box>
+
+        {/* Actions */}
+        <DialogActions
+          sx={{
+            px: 3,
+            pb: 3,
+            pt: 0,
+            gap: 2,
+            justifyContent: "center",
+          }}
+        >
+          <Button
+            variant="contained"
+            onClick={handleStartFresh}
+            sx={{
+              borderRadius: 1.5,
               textTransform: "none",
-              borderColor: "#d1d5db",
-              color: "#6b7280",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
+              backgroundColor: "#9ca3af",
+              color: "#fff",
+              minWidth: 130,
               "&:hover": {
-                borderColor: "#9ca3af",
-                backgroundColor: "#f9fafb",
+                backgroundColor: "#6b7280",
               },
             }}
           >
             Start Fresh
           </Button>
           <Button
-            onClick={handleContinuePrevious}
             variant="contained"
+            onClick={handleContinuePrevious}
             autoFocus
             sx={{
+              borderRadius: 1.5,
               textTransform: "none",
+              px: 4,
+              py: 1.25,
+              fontSize: "0.95rem",
+              fontWeight: 500,
               backgroundColor: "#8a38f5",
+              color: "#fff",
+              minWidth: 130,
               "&:hover": {
-                backgroundColor: "#7c3aed",
+                backgroundColor: "#7c2fd6",
               },
             }}
           >
-            Continue Previous ({questionsCount} questions)
+            Continue ({questionsCount})
           </Button>
         </DialogActions>
       </Dialog>
