@@ -23,7 +23,8 @@ export const SET_BREADCRUMBS = "@customization/SET_BREADCRUMBS";
 export const SET_PAGEHEADER = "@customization/SET_PAGEHEADER";
 
 // action - campaign creation reducer
-export const TEST_MESSAGE_SEND_TYPE = "@campaignCreation/TEST_MESSAGE_SEND_TYPE";
+export const TEST_MESSAGE_SEND_TYPE =
+  "@campaignCreation/TEST_MESSAGE_SEND_TYPE";
 // export const TEST_MESSAGE_DATA = '@campaignCreation/SEND_TEST_MESSAGE_DATA';
 export const CAMPAIGN_ID = "@campaignCreation/CAMPAIGN_ID";
 export const CAMPAIGN_TYPE = "@campaignCreation/CAMPAIGN_TYPE";

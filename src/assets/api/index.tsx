@@ -179,7 +179,12 @@ export const verifyWebOtp = (otpCode: string, otpToken: string) => {
 };
 
 export const submitWebResponse = (responseId: string, formData: any) => {
-  return api.post(`/responses/web/submit/${responseId}`, formData);
+  const sessionToken = localStorage.getItem("session_token");
+  return api.post(`/responses/web/submit/${responseId}`, formData, {
+    headers: {
+      Authorization: `Bearer ${sessionToken}`,
+    },
+  });
 };
 
 //////////////////////////////////////////////////////////////////////////////////

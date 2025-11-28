@@ -7,6 +7,7 @@ import MinimalLayout from "../MinimalLayout";
 import { element } from "prop-types";
 import EmptyLayout from "../MinimalLayout/empty-layout";
 // import LocationTrackingGoogleMap from "../LocationTracking/TrackingGoogleMap";
+import QuestionnaireSessionGuard from "./QuestionnaireSessionGuard";
 
 const Login = Loadable(
   lazy(() => import("../Authentication/authentication/login"))
@@ -31,9 +32,6 @@ const ResetPassword = Loadable(
   lazy(() => import("../ResetUserPassword/resetPassword"))
 );
 const FinalView = Loadable(lazy(() => import("../Questionnaire/FinalView")));
-const InitializeWeb = Loadable(
-  lazy(() => import("../Questionnaire/InitializeWeb"))
-);
 
 // ==============================|| AUTHENTICATION ROUTING ||============================== //
 
@@ -115,17 +113,7 @@ function UnauthorizedRoutes(token: string) {
       children: [
         {
           path: "init/:questionnaireId",
-          element: <InitializeWeb />,
-        },
-      ],
-    },
-    {
-      path: "/public",
-      element: <EmptyLayout />,
-      children: [
-        {
-          path: ":questionnaireId",
-          element: <FinalView />,
+          element: <QuestionnaireSessionGuard />,
         },
       ],
     },
