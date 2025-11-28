@@ -44,22 +44,14 @@ export interface QuestionnaireCreateResponse {
   status: string;
   comment: string;
   data: {
-    questionnaire: {
-      creator_id: string;
-      questionnaire_name: string;
-      survey_title: {};
-      description: {};
-      distribution_medium: string[];
-      supported_languages: string[];
-      status: string;
-      template: string;
-      is_active: boolean;
-      _id: string;
-      createdAt: string;
-      updatedAt: string;
-      __v: number;
-    };
-    questions_count: number;
+    questionnaire_id: string;
+    questionnaire_name: string;
+    trigger_code: string;
+    distribution_url: string;
+    status: string;
+    total_questions: number;
+    questions: any[];
+    created_at: string;
   };
   suc_code: number;
 }

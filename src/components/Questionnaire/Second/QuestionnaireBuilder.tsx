@@ -573,8 +573,10 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         dispatch(clearQuestionnaire());
         // openSnackBar("Questionnaire created successfully!", "success", 4000);
         
-        // Show success dialog with dummy URL
-        setGeneratedUrl("https://survey.adgree.com/s/dummy-link-12345");
+        // Show success dialog with actual URL
+        if (response.data?.data?.distribution_url) {
+          setGeneratedUrl(response.data.data.distribution_url);
+        }
         setSuccessDialogOpen(true);
         
         // navigate("/questionnaires/new-questionnaire"); // Prevent navigation
