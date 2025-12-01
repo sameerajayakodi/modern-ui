@@ -1,33 +1,47 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import CodeIcon from "@mui/icons-material/Code";
+import ComputerIcon from "@mui/icons-material/Computer";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
+import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import SearchIcon from "@mui/icons-material/Search";
+import SmsIcon from "@mui/icons-material/Sms";
 import SortIcon from "@mui/icons-material/Sort";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
   Box,
   Button,
   Card,
   CardContent,
   Chip,
+  FormControl,
   IconButton,
   InputAdornment,
+  InputLabel,
   LinearProgress,
+  MenuItem,
+  Select,
   TextField,
   Typography,
 } from "@mui/material";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs, { Dayjs } from "dayjs";
 import { DataGrid, GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SET_BREADCRUMBS, SET_PAGEHEADER } from "../../redux/actions/actions";
+import {
+  getQuestionnaireResponses,
+  QuestionnaireResponseItem,
+} from "../../assets/_services/questionnaire-service";
 
 interface ResponseData {
   id: string;
-  name: string;
-  email: string;
   mobile: string;
   submissionDate: string;
   completion: number;
@@ -51,7 +65,16 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
   const location = useLocation();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [dateRange] = useState("14 Feb 25 - 25 Feb 25");
+  const [startDate, setStartDate] = useState<Dayjs | null>(null);
+  const [endDate, setEndDate] = useState<Dayjs | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [loading, setLoading] = useState(false);
+  const [responses, setResponses] = useState<QuestionnaireResponseItem[]>([]);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 10,
+    total: 0,
+  });
 
   const locationQuestionnaire = useMemo(() => {
     const state = location.state as {
@@ -73,66 +96,88 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
     [questionnaireData, locationQuestionnaire]
   );
 
-  // Mock data for responses
-  const responseData = useMemo<ResponseData[]>(
-    () => [
-      {
-        id: "1",
-        name: "John Smith",
-        email: "john.smith@email.com",
-        mobile: "077-3234685",
-        submissionDate: "Jan 20, 2024 20:00",
-        completion: 100,
-        status: "Completed",
-        timeSpent: "12min 25sec",
-        device: "Desktop",
-      },
-      {
-        id: "2",
-        name: "Sarah Johnson",
-        email: "Sarah.Johnson@email.com",
-        mobile: "076-5623514",
-        submissionDate: "Jan 20, 2024 14:45",
-        completion: 5,
-        status: "Partial",
-        timeSpent: "6min 21sec",
-        device: "Mobile",
-      },
-      {
-        id: "3",
-        name: "Mike Chen",
-        email: "Mike.Chen@email.com",
-        mobile: "076-5232141",
-        submissionDate: "Jan 19, 2024 22:15",
-        completion: 12,
-        status: "Partial",
-        timeSpent: "15min 55sec",
-        device: "Desktop",
-      },
-      {
-        id: "4",
-        name: "Emily Davis",
-        email: "Emily.Davis@email.com",
-        mobile: "074-2012013",
-        submissionDate: "Jan 19, 2024 16:50",
-        completion: 50,
-        status: "Partial",
-        timeSpent: "16min 26sec",
-        device: "Mobile",
-      },
-      {
-        id: "5",
-        name: "David Wilson",
-        email: "David.Wilson@email.com",
-        mobile: "071-8563247",
-        submissionDate: "Jan 18, 2024 18:30",
-        completion: 100,
-        status: "Completed",
-        timeSpent: "26min 22sec",
-        device: "Desktop",
-      },
-    ],
-    []
+  // Fetch responses from API
+  useEffect(() => {
+    if (!questionnaire?.id) return;
+
+    const fetchResponses = async () => {
+      setLoading(true);
+      try {
+        const filters: any = {
+          page: pagination.page,
+          limit: pagination.pageSize,
+        };
+
+        if (searchTerm.trim()) {
+          filters.search = searchTerm.trim();
+        }
+
+        if (statusFilter !== "all") {
+          filters.status = statusFilter;
+        }
+
+        if (startDate) {
+          filters.start_date = startDate.toISOString();
+        }
+
+        if (endDate) {
+          filters.end_date = endDate.toISOString();
+        }
+
+        const response = await getQuestionnaireResponses(
+          questionnaire.id,
+          filters
+        );
+
+        if (response.isSuccess && response.data) {
+          setResponses(response.data.data.responses);
+          setPagination((prev) => ({
+            ...prev,
+            total: response.data!.data.pagination.total_count,
+          }));
+        }
+      } catch (error) {
+        console.error("Error fetching responses:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchResponses();
+  }, [
+    questionnaire?.id,
+    searchTerm,
+    statusFilter,
+    startDate,
+    endDate,
+    pagination.page,
+    pagination.pageSize,
+  ]);
+
+  // Helper function to map API status to display status
+  const getStatusLabel = (apiStatus: string): string => {
+    const statusMap: Record<string, string> = {
+      COMPLETED: "Completed",
+      IN_PROGRESS: "In Progress",
+      TERMINATED: "Terminated",
+      OPTED_OUT: "Opted Out",
+    };
+    return statusMap[apiStatus] || apiStatus;
+  };
+
+  // Convert API responses to table format
+  const tableData = useMemo<ResponseData[]>(
+    () =>
+      responses.map((r) => ({
+        id: r.response_id,
+        mobile: r.mobile_number,
+        submissionDate: r.submission_date,
+        completion: r.completion_percentage,
+        status: getStatusLabel(r.status),
+        timeSpent: r.time_spent_formatted,
+        device: r.response_medium,
+      })),
+    [responses]
   );
 
   useEffect(() => {
@@ -172,11 +217,23 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
           bgColor: "#E8F5E9",
           icon: <CheckCircleOutlineIcon sx={{ fontSize: 14, mr: 0.5 }} />,
         };
-      case "partial":
+      case "in progress":
         return {
           color: "#FF9800",
           bgColor: "#FFF3E0",
           icon: <ScheduleIcon sx={{ fontSize: 14, mr: 0.5 }} />,
+        };
+      case "terminated":
+        return {
+          color: "#f44336",
+          bgColor: "#ffebee",
+          icon: null,
+        };
+      case "opted out":
+        return {
+          color: "#9e9e9e",
+          bgColor: "#f5f5f5",
+          icon: null,
         };
       default:
         return {
@@ -187,27 +244,42 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
     }
   };
 
+  const getResponseMediumIcon = (medium: string) => {
+    switch (medium?.toUpperCase()) {
+      case "SMS":
+        return <SmsIcon sx={{ fontSize: 18, mr: 0.5, color: "#ed6c02" }} />;
+      case "WHATSAPP":
+        return <WhatsAppIcon sx={{ fontSize: 18, mr: 0.5, color: "#25D366" }} />;
+      case "WEB":
+        return <ComputerIcon sx={{ fontSize: 18, mr: 0.5, color: "#2e7d32" }} />;
+      case "SDK":
+        return <CodeIcon sx={{ fontSize: 18, mr: 0.5, color: "#1976d2" }} />;
+      default:
+        return null;
+    }
+  };
+
   const columns: GridColDef[] = [
-    {
-      field: "name",
-      headerName: "Name",
-      flex: 2,
-      minWidth: 200,
-      renderCell: (params: GridRenderCellParams) => (
-        <Box>
-          <Typography variant="body2" fontWeight={500}>
-            {params.value}
-          </Typography>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: "0.75rem" }}
-          >
-            {params.row.email}
-          </Typography>
-        </Box>
-      ),
-    },
+    // {
+    //   field: "name",
+    //   headerName: "Name",
+    //   flex: 2,
+    //   minWidth: 200,
+    //   renderCell: (params: GridRenderCellParams) => (
+    //     <Box>
+    //       <Typography variant="body2" fontWeight={500}>
+    //         {params.value}
+    //       </Typography>
+    //       <Typography
+    //         variant="caption"
+    //         color="text.secondary"
+    //         sx={{ fontSize: "0.75rem" }}
+    //       >
+    //         {params.row.email}
+    //       </Typography>
+    //     </Box>
+    //   ),
+    // },
     {
       field: "mobile",
       headerName: "Mobile No",
@@ -218,23 +290,56 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
       field: "submissionDate",
       headerName: "Submission Date",
       flex: 1.5,
+      headerAlign: "right",
+      align: "right",
       minWidth: 180,
       type: "dateTime",
-      valueGetter: (params) => new Date(params.value as string),
-      renderCell: (params: GridRenderCellParams) => (
-        <Typography variant="body2" color="text.secondary">
-          {params.row.submissionDate}
-        </Typography>
-      ),
+      valueGetter: (params: any) => {
+        try {
+          const dateValue = params.value as string;
+          if (!dateValue) return null;
+          const date = new Date(dateValue);
+          return isNaN(date.getTime()) ? null : date;
+        } catch {
+          return null;
+        }
+      },
+      renderCell: (params: GridRenderCellParams) => {
+        try {
+          const dateStr = params.row.submissionDate;
+          if (!dateStr) return <Typography variant="body2" color="text.secondary">-</Typography>;
+          
+          const date = new Date(dateStr);
+          if (isNaN(date.getTime())) {
+            return <Typography variant="body2" color="text.secondary">Invalid Date</Typography>;
+          }
+          
+          return (
+            <Typography variant="body2" color="text.secondary">
+              {date.toLocaleString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </Typography>
+          );
+        } catch {
+          return <Typography variant="body2" color="text.secondary">-</Typography>;
+        }
+      },
     },
     {
       field: "completion",
       headerName: "Completion %",
       flex: 1,
+      headerAlign: "right",
+      align: "right",
       minWidth: 160,
       type: "number",
       renderCell: (params: GridRenderCellParams) => (
-        <Box display="flex" alignItems="center" gap={1.5}>
+        <Box display="flex" alignItems="center" justifyContent="flex-end" gap={1.5}>
           <LinearProgress
             variant="determinate"
             value={Number(params.value) || 0}
@@ -258,6 +363,8 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
     {
       field: "status",
       headerName: "Status",
+      headerAlign: "right",
+      align: "right",
       flex: 1,
       minWidth: 140,
       renderCell: (params: GridRenderCellParams) => {
@@ -288,40 +395,37 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
     },
     {
       field: "device",
-      headerName: "Device",
+      headerName: "Response Medium",
       flex: 1,
       minWidth: 120,
-    },
-    {
-      field: "actions",
-      headerName: "Actions",
-      flex: 0.8,
-      minWidth: 120,
-      sortable: false,
-      filterable: false,
-      renderCell: () => (
-        <Box display="flex" gap={0.5} justifyContent="center">
-          <IconButton size="small" sx={{ color: "text.secondary" }}>
-            <VisibilityOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton size="small" sx={{ color: "text.secondary" }}>
-            <FileDownloadOutlinedIcon fontSize="small" />
-          </IconButton>
+      renderCell: (params: GridRenderCellParams) => (
+        <Box display="flex" alignItems="center">
+          {getResponseMediumIcon(String(params.value))}
+          <Typography variant="body2">{params.value}</Typography>
         </Box>
       ),
     },
+    // {
+    //   field: "actions",
+    //   headerName: "Actions",
+    //   flex: 0.8,
+    //   minWidth: 120,
+    //   sortable: false,
+    //   filterable: false,
+    //   renderCell: () => (
+    //     <Box display="flex" gap={0.5} justifyContent="center">
+    //       <IconButton size="small" sx={{ color: "text.secondary" }}>
+    //         <VisibilityOutlinedIcon fontSize="small" />
+    //       </IconButton>
+    //       <IconButton size="small" sx={{ color: "text.secondary" }}>
+    //         <FileDownloadOutlinedIcon fontSize="small" />
+    //       </IconButton>
+    //     </Box>
+    //   ),
+    // },
   ];
 
-  const filteredRows = useMemo(
-    () =>
-      responseData.filter(
-        (row) =>
-          row.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          row.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          row.mobile.includes(searchTerm)
-      ),
-    [responseData, searchTerm]
-  );
+
 
   return (
     <Box sx={{ p: 3 }}>
@@ -365,7 +469,7 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
             sx={{ flexWrap: { xs: "wrap", md: "nowrap" } }}
           >
             <TextField
-              placeholder="Search"
+              placeholder="Search by Mobile No"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               size="small"
@@ -384,22 +488,46 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
                 ),
               }}
             />
-            <Box display="flex" gap={1}>
-              <Button
-                variant="outlined"
-                startIcon={<CalendarTodayOutlinedIcon />}
-                sx={{
-                  textTransform: "none",
-                  borderColor: "#e0e0e0",
-                  color: "text.primary",
-                  "&:hover": {
-                    borderColor: "#bdbdbd",
-                  },
-                }}
-              >
-                {dateRange}
-              </Button>
-              <Button
+            <Box display="flex" gap={2}>
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  label="Start Date"
+                  value={startDate}
+                  onChange={(newValue) => setStartDate(newValue)}
+                  slotProps={{
+                    textField: {
+                      size: "small",
+                      sx: { width: 150, backgroundColor: "white" },
+                    },
+                  }}
+                />
+                <DatePicker
+                  label="End Date"
+                  value={endDate}
+                  onChange={(newValue) => setEndDate(newValue)}
+                  slotProps={{
+                    textField: {
+                      size: "small",
+                      sx: { width: 150, backgroundColor: "white" },
+                    },
+                  }}
+                />
+              </LocalizationProvider>
+              <FormControl size="small" sx={{ minWidth: 140, backgroundColor: "white" }}>
+                <InputLabel>Status</InputLabel>
+                <Select
+                  value={statusFilter}
+                  label="Status"
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <MenuItem value="all">All</MenuItem>
+                  <MenuItem value="COMPLETED">Completed</MenuItem>
+                  <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
+                  <MenuItem value="TERMINATED">Terminated</MenuItem>
+                  <MenuItem value="OPTED_OUT">Opted Out</MenuItem>
+                </Select>
+              </FormControl>
+              {/* <Button
                 variant="outlined"
                 startIcon={<SortIcon />}
                 sx={{
@@ -413,22 +541,28 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
                 }}
               >
                 Sort By
-              </Button>
+              </Button> */}
             </Box>
           </Box>
 
           {/* Responses DataGrid */}
           <Box sx={{ width: "100%", height: 560 }}>
             <DataGrid
-              rows={filteredRows}
+              rows={tableData}
               columns={columns}
-              initialState={{
-                pagination: {
-                  paginationModel: { pageSize: 10 },
-                },
-                sorting: {
-                  sortModel: [{ field: "submissionDate", sort: "desc" }],
-                },
+              rowCount={pagination.total}
+              loading={loading}
+              paginationMode="server"
+              paginationModel={{
+                page: pagination.page - 1,
+                pageSize: pagination.pageSize,
+              }}
+              onPaginationModelChange={(model) => {
+                setPagination((prev) => ({
+                  ...prev,
+                  page: model.page + 1,
+                  pageSize: model.pageSize,
+                }));
               }}
               pageSizeOptions={[5, 10, 25, 50]}
               disableRowSelectionOnClick

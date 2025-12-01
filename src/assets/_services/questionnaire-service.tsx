@@ -361,11 +361,95 @@ async function updateQuestionnaireStatus(
   }
 }
 
+export interface QuestionnaireResponseItem {
+  response_id: string;
+  mobile_number: string;
+  submission_date: string;
+  completion_percentage: number;
+  status: "COMPLETED" | "IN_PROGRESS" | "TERMINATED" | "OPTED_OUT";
+  time_spent: number;
+  time_spent_formatted: string;
+  response_medium: string;
+  response_language: string;
+  started_at: string;
+  completed_at: string;
+  completed_questions: number;
+  total_questions: number;
+}
+
+export interface QuestionnaireResponsesResponse {
+  status: string;
+  comment: string;
+  data: {
+    responses: QuestionnaireResponseItem[];
+    pagination: {
+      current_page: number;
+      total_pages: number;
+      total_count: number;
+      limit: number;
+      has_next_page: boolean;
+      has_prev_page: boolean;
+    };
+    summary: {
+      total_responses: number;
+      completed: number;
+      in_progress: number;
+      terminated: number;
+      opted_out: number;
+    };
+  };
+  suc_code: number;
+}
+
+export interface QuestionnaireResponseFilters {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+}
+
+async function getQuestionnaireResponses(
+  questionnaireId: string,
+  filters?: QuestionnaireResponseFilters
+): Promise<{
+  isSuccess: boolean;
+  error?: string;
+  data?: QuestionnaireResponsesResponse;
+}> {
+  try {
+    const response = await api.getQuestionnaireResponses(questionnaireId, filters);
+    return {
+      isSuccess: true,
+      data: response.data,
+    };
+  } catch (error: any) {
+    if (error?.response?.status === 401) {
+      return {
+        isSuccess: false,
+        error: "Authentication required. Please log in again.",
+      };
+    } else if (error?.response?.data?.comment) {
+      return {
+        isSuccess: false,
+        error: error.response.data.comment,
+      };
+    } else {
+      return {
+        isSuccess: false,
+        error: error?.message || "Failed to retrieve questionnaire responses",
+      };
+    }
+  }
+}
+
 export {
   createQuestionnaire,
   deleteQuestionnaireById,
   getQuestionnaireById,
   getQuestionnaires,
+  getQuestionnaireResponses,
   startQuestionnaire,
   updateQuestionnaireById,
   updateQuestionnaireStatus,

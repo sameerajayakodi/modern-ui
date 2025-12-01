@@ -159,6 +159,39 @@ export const updateQuestionnaireStatus = (
   return api.patch(`/questionnaires/${id}/status`, formData);
 };
 
+export const getQuestionnaireResponses = (
+  questionnaireId: string,
+  formData?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    start_date?: string;
+    end_date?: string;
+  }
+) => {
+  const params: any = {};
+  if (formData?.page) {
+    params.page = Number(formData.page);
+  }
+  if (formData?.limit) {
+    params.limit = Number(formData.limit);
+  }
+  if (formData?.search) {
+    params.search = formData.search;
+  }
+  if (formData?.status) {
+    params.status = formData.status;
+  }
+  if (formData?.start_date) {
+    params.start_date = formData.start_date;
+  }
+  if (formData?.end_date) {
+    params.end_date = formData.end_date;
+  }
+  return api.get(`/responses/questionnaire/${questionnaireId}/responses`, { params });
+};
+
 export const initiateQuestionnaire = (formData: {
   questionnaire_id: string;
   phone_number: string;
