@@ -30,6 +30,24 @@ export interface Question {
   createdAt: number; // Timestamp
 }
 
+export interface QuestionnaireSettings {
+  allow_partial_completion: boolean;
+  session_timeout: number; // in minutes
+  timeout_unit?: 'minutes' | 'hours' | 'days'; // UI display unit
+  max_retry_attempts: number;
+  require_phone_verification: boolean;
+  thank_you_message: {
+    en: string;
+    si: string;
+    ta: string;
+  };
+  opt_out_message: {
+    en: string;
+    si: string;
+    ta: string;
+  };
+}
+
 export interface QuestionnaireFormData {
   questionnaireName: string; // From first step
   distributionMediums: string[]; // From first step (e.g., ['WHATSAPP', 'WEB'])
@@ -46,6 +64,7 @@ export interface QuestionnaireFormData {
   };
   supportedLanguages: Language[];
   questions: Question[];
+  settings: QuestionnaireSettings;
 }
 
 interface QuestionnaireBuilderState {
@@ -68,6 +87,23 @@ const initialState: QuestionnaireBuilderState = {
     description: { en: "", si: "", ta: "" },
     supportedLanguages: [Language.ENGLISH, Language.SINHALA, Language.TAMIL],
     questions: [],
+    settings: {
+      allow_partial_completion: true,
+      session_timeout: 60,
+      timeout_unit: 'minutes',
+      max_retry_attempts: 3,
+      require_phone_verification: true,
+      thank_you_message: {
+        en: "",
+        si: "",
+        ta: "",
+      },
+      opt_out_message: {
+        en: "",
+        si: "",
+        ta: "",
+      },
+    },
   },
   activeLanguage: Language.ENGLISH,
   hasUnsavedChanges: false,
@@ -171,6 +207,32 @@ const questionnaireBuilderSlice = createSlice({
       state.hasUnsavedChanges = true;
     },
 
+    // Update settings
+    updateSettings: (state, action: PayloadAction<Partial<QuestionnaireSettings>>) => {
+      state.formData.settings = {
+        ...state.formData.settings,
+        ...action.payload,
+      };
+      state.hasUnsavedChanges = true;
+      state.lastSaved = Date.now();
+    },
+
+    // Update thank you message
+    updateThankYouMessage: (state, action: PayloadAction<{ lang: 'en' | 'si' | 'ta'; value: string }>) => {
+      const { lang, value } = action.payload;
+      state.formData.settings.thank_you_message[lang] = value;
+      state.hasUnsavedChanges = true;
+      state.lastSaved = Date.now();
+    },
+
+    // Update opt out message
+    updateOptOutMessage: (state, action: PayloadAction<{ lang: 'en' | 'si' | 'ta'; value: string }>) => {
+      const { lang, value } = action.payload;
+      state.formData.settings.opt_out_message[lang] = value;
+      state.hasUnsavedChanges = true;
+      state.lastSaved = Date.now();
+    },
+
     // Update active language
     setActiveLanguage: (state, action: PayloadAction<Language>) => {
       state.activeLanguage = action.payload;
@@ -211,6 +273,9 @@ export const {
   removeQuestion,
   reorderQuestions,
   updateSupportedLanguages,
+  updateSettings,
+  updateThankYouMessage,
+  updateOptOutMessage,
   setActiveLanguage,
   markAsSaved,
   setAutoSaving,
@@ -266,5 +331,8 @@ export const selectSurveyTitle = (state: any) =>
 
 export const selectDescription = (state: any) => 
   state.questionnaireBuilder.formData.description;
+
+export const selectSettings = (state: any) => 
+  state.questionnaireBuilder.formData.settings;
 
 export default questionnaireBuilderSlice.reducer;

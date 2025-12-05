@@ -16,6 +16,10 @@ import {
   Card,
   CardContent,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControl,
   IconButton,
   InputAdornment,
@@ -75,6 +79,8 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
     pageSize: 10,
     total: 0,
   });
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [selectedResponse, setSelectedResponse] = useState<ResponseData | null>(null);
 
   const locationQuestionnaire = useMemo(() => {
     const state = location.state as {
@@ -207,6 +213,110 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
 
   const handleBack = () => {
     navigate("/reports/home");
+  };
+
+  const handleViewResponse = (responseData: ResponseData) => {
+    setSelectedResponse(responseData);
+    setViewDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setViewDialogOpen(false);
+    setSelectedResponse(null);
+  };
+
+  // Dummy questionnaire template with answers
+  const getDummyQuestionnaireWithAnswers = (responseData: ResponseData | null) => {
+    return {
+      title: "Customer Satisfaction Survey 2024",
+      sections: [
+        {
+          sectionTitle: "Personal Information",
+          questions: [
+            {
+              question: "What is your age group?",
+              type: "multiple_choice",
+              answer: "25-34 years",
+            },
+            {
+              question: "What is your gender?",
+              type: "multiple_choice",
+              answer: "Male",
+            },
+            {
+              question: "Which city do you live in?",
+              type: "text",
+              answer: "Colombo",
+            },
+          ],
+        },
+        {
+          sectionTitle: "Product Experience",
+          questions: [
+            {
+              question: "How satisfied are you with our product?",
+              type: "rating",
+              answer: "4 out of 5 stars",
+            },
+            {
+              question: "Which features do you use most frequently?",
+              type: "multiple_select",
+              answer: ["Mobile App", "Web Dashboard", "Reports"],
+            },
+            {
+              question: "How likely are you to recommend our product to others?",
+              type: "rating",
+              answer: "9 out of 10",
+            },
+            {
+              question: "What improvements would you suggest?",
+              type: "text",
+              answer: "Better mobile interface and faster loading times. Also would love to see more customization options.",
+            },
+          ],
+        },
+        {
+          sectionTitle: "Service Quality",
+          questions: [
+            {
+              question: "How would you rate our customer support?",
+              type: "rating",
+              answer: "5 out of 5 stars",
+            },
+            {
+              question: "Have you contacted our support team in the last 3 months?",
+              type: "yes_no",
+              answer: "Yes",
+            },
+            {
+              question: "If yes, how was your experience?",
+              type: "text",
+              answer: "Very helpful and responsive. Resolved my issue within 24 hours.",
+            },
+          ],
+        },
+        {
+          sectionTitle: "Future Preferences",
+          questions: [
+            {
+              question: "Which new features would you like to see?",
+              type: "multiple_select",
+              answer: ["AI-powered insights", "Mobile notifications", "Advanced reporting"],
+            },
+            {
+              question: "Would you be interested in beta testing new features?",
+              type: "yes_no",
+              answer: "Yes",
+            },
+            {
+              question: "Any additional comments or suggestions?",
+              type: "text",
+              answer: "Overall great product! Looking forward to future updates.",
+            },
+          ],
+        },
+      ],
+    };
   };
 
   const getStatusConfig = (status: string) => {
@@ -414,9 +524,13 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
       minWidth: 120,
       sortable: false,
       filterable: false,
-      renderCell: () => (
+      renderCell: (params: GridRenderCellParams) => (
         <Box display="flex" gap={0.5} justifyContent="end">
-          <IconButton size="small" sx={{ color: "text.secondary" }}>
+          <IconButton
+            size="small"
+            sx={{ color: "text.secondary" }}
+            onClick={() => handleViewResponse(params.row as ResponseData)}
+          >
             <VisibilityOutlinedIcon fontSize="small" />
           </IconButton>
         </Box>
@@ -585,6 +699,178 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
           </Box>
         </CardContent>
       </Card>
+
+      {/* Response View Dialog */}
+      <Dialog
+        open={viewDialogOpen}
+        onClose={handleCloseDialog}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 2,
+            maxHeight: "90vh",
+          },
+        }}
+      >
+        <DialogTitle sx={{ borderBottom: "1px solid #e0e0e0", pb: 2 }}>
+          <Box>
+            <Typography variant="h6" fontWeight={600}>
+              Questionnaire Response Details
+            </Typography>
+            {selectedResponse && (
+              <Box display="flex" gap={2} mt={1} flexWrap="wrap">
+                <Typography variant="body2" color="text.secondary">
+                  Mobile: <strong>{selectedResponse.mobile}</strong>
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Submitted:{" "}
+                  <strong>
+                    {new Date(selectedResponse.submissionDate).toLocaleString(
+                      "en-US",
+                      {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }
+                    )}
+                  </strong>
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Completion: <strong>{selectedResponse.completion}%</strong>
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Time Spent: <strong>{selectedResponse.timeSpent}</strong>
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        </DialogTitle>
+
+        <DialogContent sx={{ p: 3 }}>
+          {selectedResponse && (() => {
+            const questionnaireData = getDummyQuestionnaireWithAnswers(selectedResponse);
+            return (
+              <Box>
+                <Typography variant="h5" fontWeight={600} gutterBottom>
+                  {questionnaireData.title}
+                </Typography>
+
+                {questionnaireData.sections.map((section, sectionIndex) => (
+                  <Box
+                    key={sectionIndex}
+                    sx={{
+                      mb: 4,
+                      p: 2.5,
+                      backgroundColor: "#f8f9fa",
+                      borderRadius: 2,
+                      border: "1px solid #e0e0e0",
+                    }}
+                  >
+                    <Typography
+                      variant="h6"
+                      fontWeight={600}
+                      gutterBottom
+                      sx={{
+                        color: "#1976d2",
+                        mb: 2,
+                        pb: 1,
+                        borderBottom: "2px solid #1976d2",
+                      }}
+                    >
+                      {section.sectionTitle}
+                    </Typography>
+
+                    {section.questions.map((q, qIndex) => (
+                      <Box
+                        key={qIndex}
+                        sx={{
+                          mb: 3,
+                          p: 2,
+                          backgroundColor: "white",
+                          borderRadius: 1.5,
+                          border: "1px solid #e0e0e0",
+                        }}
+                      >
+                        <Typography
+                          variant="body1"
+                          fontWeight={500}
+                          gutterBottom
+                          sx={{ color: "text.primary" }}
+                        >
+                          Q{sectionIndex + 1}.{qIndex + 1}: {q.question}
+                        </Typography>
+                        <Chip
+                          label={q.type.replace("_", " ").toUpperCase()}
+                          size="small"
+                          sx={{
+                            mb: 1.5,
+                            height: 20,
+                            fontSize: "0.7rem",
+                            backgroundColor: "#e3f2fd",
+                            color: "#1976d2",
+                          }}
+                        />
+                        <Box
+                          sx={{
+                            mt: 1,
+                            p: 1.5,
+                            backgroundColor: "#f3e8ff",
+                            borderRadius: 1,
+                            borderLeft: "4px solid #9c27b0",
+                          }}
+                        >
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mb: 0.5, fontSize: "0.75rem" }}
+                          >
+                            Answer:
+                          </Typography>
+                          {Array.isArray(q.answer) ? (
+                            <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                              {q.answer.map((ans, ansIndex) => (
+                                <li key={ansIndex}>
+                                  <Typography variant="body1" fontWeight={500}>
+                                    {ans}
+                                  </Typography>
+                                </li>
+                              ))}
+                            </Box>
+                          ) : (
+                            <Typography variant="body1" fontWeight={500}>
+                              {q.answer}
+                            </Typography>
+                          )}
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                ))}
+              </Box>
+            );
+          })()}
+        </DialogContent>
+
+        <DialogActions sx={{ borderTop: "1px solid #e0e0e0", p: 2 }}>
+          <Button
+            onClick={handleCloseDialog}
+            variant="outlined"
+            sx={{ textTransform: "none" }}
+          >
+            Close
+          </Button>
+          <Button
+            variant="contained"
+            sx={{ textTransform: "none" }}
+            startIcon={<FileDownloadOutlinedIcon />}
+          >
+            Export Response
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

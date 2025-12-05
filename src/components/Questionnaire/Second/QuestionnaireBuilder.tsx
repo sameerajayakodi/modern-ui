@@ -47,14 +47,19 @@ import {
   selectQuestionnaireName,
   selectQuestions,
   selectQuestionsCount,
+  selectSettings,
   selectSupportedLanguages,
   selectSurveyTitle,
   selectTemplate,
   selectEditingId,
   setActiveLanguage,
   updateDescription,
+  updateSettings,
+  updateThankYouMessage,
+  updateOptOutMessage,
   updateSupportedLanguages,
   updateSurveyTitle,
+  QuestionnaireSettings,
 } from "../../../redux/slices/questionnaireBuilderSlice";
 
 import { createQuestionnaire, updateQuestionnaireById } from "../../../assets/_services/questionnaire-service";
@@ -128,6 +133,7 @@ interface FormData {
   description: { [key in Language]?: string };
   languages: { [key in Language]: boolean };
   questions: Question[];
+  settings: QuestionnaireSettings;
 }
 
 interface QuestionFormData {
@@ -174,6 +180,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   const reduxTemplate = useSelector(selectTemplate);
   const reduxSurveyTitle = useSelector(selectSurveyTitle);
   const reduxDescription = useSelector(selectDescription);
+  const reduxSettings = useSelector(selectSettings);
   const editingId = useSelector(selectEditingId);
 
   const processedFormData = location.state;
@@ -375,6 +382,23 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       return acc;
     }, {} as Record<Language, boolean>),
     questions: convertReduxQuestionsToFormikFormat(), // Load saved questions from Redux
+    settings: reduxSettings || {
+      allow_partial_completion: true,
+      session_timeout: 60,
+      timeout_unit: 'minutes',
+      max_retry_attempts: 3,
+      require_phone_verification: true,
+      thank_you_message: {
+        en: "",
+        si: "",
+        ta: "",
+      },
+      opt_out_message: {
+        en: "",
+        si: "",
+        ta: "",
+      },
+    },
   };
 
   const validationSchema = Yup.object().shape({
@@ -622,6 +646,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       return;
     }
 
+    console.log("📝 Formik Values - Settings:", values.settings);
     const payload = transformFormDataToApiFormat(values, receivedFormData);
 
     try {
@@ -938,8 +963,24 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
       supported_languages: languageCodes,
       template_id: "68c29669868c9c2693fb91a2",
 
+      settings: {
+        allow_partial_completion: formData.settings.allow_partial_completion,
+        session_timeout: formData.settings.session_timeout,
+        max_retry_attempts: formData.settings.max_retry_attempts,
+        require_phone_verification: formData.settings.require_phone_verification,
+        thank_you_message: Object.fromEntries(
+          Object.entries(formData.settings.thank_you_message).filter(([_, value]) => value && value.trim() !== '')
+        ),
+        opt_out_message: Object.fromEntries(
+          Object.entries(formData.settings.opt_out_message).filter(([_, value]) => value && value.trim() !== '')
+        ),
+      },
+
       questions: transformedQuestions,
     };
+
+    console.log("🚀 API Payload - Settings:", transformedData.settings);
+    console.log("🚀 Full API Payload:", transformedData);
 
     return transformedData;
   };
@@ -1198,6 +1239,126 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                         </Box>
                       </Box>
                     ))}
+
+                    {/* Settings Section */}
+                    <Box mb={4} mt={4}>
+                      <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+                        Questionnaire Settings
+                      </Typography>
+                      
+                      
+                      {/* Session Timeout */}
+                      <Box mb={3}>
+                        <Typography variant="subtitle1" gutterBottom>
+                          Session Timeout
+                        </Typography>
+                        <Box display="flex" gap={2}>
+                          <TextField
+                            type="number"
+                            size="small"
+                            value={(() => {
+                              const minutes = values.settings.session_timeout;
+                              // Convert from minutes to selected unit for display
+                              if (values.settings.timeout_unit === 'hours') {
+                                return Math.round(minutes / 60);
+                              } else if (values.settings.timeout_unit === 'days') {
+                                return Math.round(minutes / (60 * 24));
+                              }
+                              return minutes; // minutes
+                            })()}
+                            onChange={(e) => {
+                              const inputValue = parseInt(e.target.value) || 1;
+                              const unit = values.settings.timeout_unit || 'minutes';
+                              
+                              // Convert to minutes based on selected unit
+                              let newValueInMinutes = inputValue;
+                              if (unit === 'hours') {
+                                newValueInMinutes = inputValue * 60;
+                              } else if (unit === 'days') {
+                                newValueInMinutes = inputValue * 60 * 24;
+                              }
+                              
+                              setFieldValue("settings.session_timeout", newValueInMinutes);
+                              dispatch(updateSettings({ session_timeout: newValueInMinutes }));
+                            }}
+                            InputProps={{ inputProps: { min: 1 } }}
+                            sx={{ flex: 1 }}
+                          />
+                          <Select
+                            size="small"
+                            value={values.settings.timeout_unit || 'minutes'}
+                            onChange={(e) => {
+                              const newUnit = e.target.value as 'minutes' | 'hours' | 'days';
+                              setFieldValue("settings.timeout_unit", newUnit);
+                              dispatch(updateSettings({ timeout_unit: newUnit }));
+                            }}
+                            sx={{ minWidth: 120 }}
+                          >
+                            <MenuItem value="minutes">Minutes</MenuItem>
+                            <MenuItem value="hours">Hours</MenuItem>
+                            <MenuItem value="days">Days</MenuItem>
+                          </Select>
+                        </Box>
+                      </Box>
+
+                      {/* Thank You Message */}
+                      {supportedLanguages.map((lang) => (
+                        <Box
+                          key={`settings_messages_${lang}`}
+                          style={{
+                            display: activeLanguage === lang ? "block" : "none",
+                          }}
+                        >
+                          {/* Thank You Message */}
+                          <Box mb={3}>
+                            <Typography variant="subtitle1" gutterBottom>
+                              Thank You Message
+                            </Typography>
+                            <TextFieldWrapper
+                              name={`settings.thank_you_message.${LANGUAGE_ENUM_TO_CODE[lang]}`}
+                              fullWidth
+                              multiline
+                              rows={2}
+                              placeholder={`Enter thank you message in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                              size="small"
+                              onChange={(e: any) => {
+                                const event = e as React.ChangeEvent<HTMLInputElement>;
+                                const langCode = LANGUAGE_ENUM_TO_CODE[lang] as "en" | "si" | "ta";
+                                setFieldValue(`settings.thank_you_message.${langCode}`, event.target.value);
+                                dispatch(updateThankYouMessage({
+                                  lang: langCode,
+                                  value: event.target.value,
+                                }));
+                              }}
+                            />
+                          </Box>
+
+                          {/* Opt Out Message */}
+                          <Box mb={3}>
+                            <Typography variant="subtitle1" gutterBottom>
+                              Opt Out Message
+                            </Typography>
+                            <TextFieldWrapper
+                              name={`settings.opt_out_message.${LANGUAGE_ENUM_TO_CODE[lang]}`}
+                              fullWidth
+                              multiline
+                              rows={2}
+                              placeholder={`Enter opt out message in ${LANGUAGE_DISPLAY_NAMES[lang]}`}
+                              size="small"
+                              onChange={(e: any) => {
+                                const event = e as React.ChangeEvent<HTMLInputElement>;
+                                const langCode = LANGUAGE_ENUM_TO_CODE[lang] as "en" | "si" | "ta";
+                                setFieldValue(`settings.opt_out_message.${langCode}`, event.target.value);
+                                dispatch(updateOptOutMessage({
+                                  lang: langCode,
+                                  value: event.target.value,
+                                }));
+                              }}
+                            />
+                          </Box>
+                        </Box>
+                      ))}
+                    </Box>
 
                     {/* Questions Section (No changes here) */}
                     <Box mb={4}>
