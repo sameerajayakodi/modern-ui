@@ -50,13 +50,14 @@ import {
   selectSupportedLanguages,
   selectSurveyTitle,
   selectTemplate,
+  selectEditingId,
   setActiveLanguage,
   updateDescription,
   updateSupportedLanguages,
   updateSurveyTitle,
 } from "../../../redux/slices/questionnaireBuilderSlice";
 
-import { createQuestionnaire } from "../../../assets/_services/questionnaire-service";
+import { createQuestionnaire, updateQuestionnaireById } from "../../../assets/_services/questionnaire-service";
 import { TemplateService } from "../../../assets/_services/template-service";
 import { template } from "../../../assets/api/template";
 // Adjust the import path to your snackbar utility file
@@ -173,6 +174,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
   const reduxTemplate = useSelector(selectTemplate);
   const reduxSurveyTitle = useSelector(selectSurveyTitle);
   const reduxDescription = useSelector(selectDescription);
+  const editingId = useSelector(selectEditingId);
 
   const processedFormData = location.state;
   const [receivedFormData, setReceivedFormData] =
@@ -623,11 +625,16 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
     const payload = transformFormDataToApiFormat(values, receivedFormData);
 
     try {
-      const response = await createQuestionnaire(payload);
+      let response;
+      if (editingId) {
+        response = await updateQuestionnaireById(editingId, payload);
+      } else {
+        response = await createQuestionnaire(payload);
+      }
+
       if (response.isSuccess) {
-        // Clear Redux saved questions after successful creation
+        // Clear Redux saved questions after successful creation/update
         dispatch(clearQuestionnaire());
-        // openSnackBar("Questionnaire created successfully!", "success", 4000);
         
         // Show success dialog with actual URL
         if (response.data?.data?.distribution_url) {
@@ -635,10 +642,9 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
         }
         setSuccessDialogOpen(true);
         
-        // navigate("/questionnaires/new-questionnaire"); // Prevent navigation
       } else {
         openSnackBar(
-          response.error || "Failed to create questionnaire.",
+          response.error || `Failed to ${editingId ? "update" : "create"} questionnaire.`,
           "error",
           6000
         );
@@ -1390,7 +1396,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
                           minWidth: "210px", // Prevents layout shift
                         }}
                       >
-                        {isSubmitting ? "Creating..." : "Create Questionnaire"}
+                        {isSubmitting ? (editingId ? "Updating..." : "Creating...") : (editingId ? "Update Questionnaire" : "Create Questionnaire")}
                       </Button>
                     </Box>
                   </Form>
@@ -1550,7 +1556,7 @@ const QuestionnaireBuilder: React.FC<Props> = ({ onSubmit }) => {
             gutterBottom
             sx={{ color: "#1f2937", mb: 2 }}
           >
-            Questionnaire Created!
+            {editingId ? "Questionnaire Updated!" : "Questionnaire Created!"}
           </Typography>
 
           {/* Description */}

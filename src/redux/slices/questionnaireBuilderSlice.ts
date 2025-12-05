@@ -55,6 +55,7 @@ interface QuestionnaireBuilderState {
   lastSaved: number | null;
   isAutoSaving: boolean;
   draftId: string | null; // Track current draft
+  editingId: string | null; // Track if we are editing an existing questionnaire
 }
 
 // Initial state
@@ -73,6 +74,7 @@ const initialState: QuestionnaireBuilderState = {
   lastSaved: null,
   isAutoSaving: false,
   draftId: null,
+  editingId: null,
 };
 
 // Helper function to generate unique ID
@@ -246,6 +248,9 @@ export const selectLastSaved = (state: any) =>
 
 export const selectDraftId = (state: any) => 
   state.questionnaireBuilder.draftId;
+
+export const selectEditingId = (state: any) => 
+  state.questionnaireBuilder.editingId;
 
 export const selectQuestionnaireName = (state: any) => 
   state.questionnaireBuilder.formData.questionnaireName;

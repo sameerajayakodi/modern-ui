@@ -35,6 +35,7 @@ import {
   selectQuestionsCount,
   selectSupportedLanguages,
   selectTemplate,
+  selectEditingId,
 } from "../../../redux/slices/questionnaireBuilderSlice";
 import TextFieldWrapper from "../../../utils/ui-components/FormsUI/TextField";
 
@@ -74,16 +75,28 @@ export const CreateNewQuestionnaires = (props: Props) => {
   const reduxDistributionMediums = useSelector(selectDistributionMediums);
   const reduxTemplate = useSelector(selectTemplate);
   const reduxSupportedLanguages = useSelector(selectSupportedLanguages);
+  const editingId = useSelector(selectEditingId);
   const [showContinueDialog, setShowContinueDialog] = useState(false);
   const formikRef = useRef<any>(null);
 
-  // Check for saved questions on component mount, but not if coming from back button
+  // Check for saved questions on component mount, but not if coming from back button or editing
   useEffect(() => {
     const fromBack = (location.state as any)?.fromBack;
-    if (questionsCount > 0 && !fromBack) {
+    if (questionsCount > 0 && !fromBack && !editingId) {
       setShowContinueDialog(true);
     }
-  }, [questionsCount, location.state]);
+  }, [questionsCount, location.state, editingId]);
+
+  // Clear editing state if entering "New Questionnaire" without editing flag
+  useEffect(() => {
+    const state = location.state as any;
+    const isEditing = state?.isEditing;
+    const fromBack = state?.fromBack;
+
+    if (!isEditing && !fromBack && editingId) {
+      dispatch(clearQuestionnaire());
+    }
+  }, [location.state, editingId, dispatch]);
 
   const handleContinuePrevious = () => {
     setShowContinueDialog(false);
@@ -154,7 +167,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
       sms: reduxDistributionMediums.includes("SMS"),
       sdk: reduxDistributionMediums.includes("SDK"),
     },
-    template: reduxTemplate || "template01",
+    template: "template01",
   };
 
   // Validation schema
@@ -257,6 +270,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
         validationSchema={validationSchema}
         onSubmit={handleSubmit}
         validateOnMount={true}
+        enableReinitialize={true}
       >
         {({ values, setFieldValue, resetForm, errors, touched }) => {
           const hasLanguageError = touched.languages && errors.languages;
@@ -485,7 +499,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
                         sx={{
                           cursor: "not-allowed",
                           border:
-                            values.template === template.id
+                            template.id === "template01"
                               ? `2px solid ${template.color}`
                               : "1px solid #e0e0e0",
                           opacity: 0.6,
@@ -544,7 +558,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
                             }}
                           >
                             <Checkbox
-                              checked={values.template === template.id}
+                              checked={template.id === "template01"}
                               disabled={true}
                               sx={{
                                 "& .MuiSvgIcon-root": { color: template.color },
@@ -597,7 +611,7 @@ export const CreateNewQuestionnaires = (props: Props) => {
                     },
                   }}
                 >
-                  Next
+                  {editingId ? "Update & Next" : "Next"}
                 </Button>
               </Box>
             </Form>

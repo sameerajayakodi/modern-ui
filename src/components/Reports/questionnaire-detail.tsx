@@ -405,24 +405,23 @@ function QuestionnaireDetail({ questionnaireData }: QuestionnaireDetailProps) {
         </Box>
       ),
     },
-    // {
-    //   field: "actions",
-    //   headerName: "Actions",
-    //   flex: 0.8,
-    //   minWidth: 120,
-    //   sortable: false,
-    //   filterable: false,
-    //   renderCell: () => (
-    //     <Box display="flex" gap={0.5} justifyContent="center">
-    //       <IconButton size="small" sx={{ color: "text.secondary" }}>
-    //         <VisibilityOutlinedIcon fontSize="small" />
-    //       </IconButton>
-    //       <IconButton size="small" sx={{ color: "text.secondary" }}>
-    //         <FileDownloadOutlinedIcon fontSize="small" />
-    //       </IconButton>
-    //     </Box>
-    //   ),
-    // },
+    {
+      field: "actions",
+      headerName: "Actions",
+      headerAlign: "right",
+      align: "right",
+      flex: 0.8,
+      minWidth: 120,
+      sortable: false,
+      filterable: false,
+      renderCell: () => (
+        <Box display="flex" gap={0.5} justifyContent="end">
+          <IconButton size="small" sx={{ color: "text.secondary" }}>
+            <VisibilityOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      ),
+    },
   ];
 
 

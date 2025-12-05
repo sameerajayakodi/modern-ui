@@ -2,6 +2,7 @@ import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import PauseCircleOutlineIcon from "@mui/icons-material/PauseCircleOutline";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
@@ -42,7 +43,15 @@ import {
   QuestionnaireFilters,
   QuestionnaireListItem,
   updateQuestionnaireStatus,
+  getQuestionnaireById,
 } from "../../assets/_services/questionnaire-service";
+import { useDispatch } from "react-redux";
+import {
+  loadQuestionnaireData,
+  Language,
+  Question as ReduxQuestion,
+  QuestionnaireFormData,
+} from "../../redux/slices/questionnaireBuilderSlice";
 
 interface TableRowData {
   id: string;
@@ -61,6 +70,7 @@ interface QuestionnaireTableProps {
 
 function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const [period, setPeriod] = useState<"weekly" | "monthly" | "annually">(
     "monthly"
   );
@@ -438,6 +448,116 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
     setSelectedQuestionnaire(null);
   };
 
+  const handleEditClick = async (id: string) => {
+    setUpdatingStatus(id);
+    try {
+      const response = await getQuestionnaireById(id);
+      if (response.isSuccess && response.data) {
+        const apiData = response.data.data;
+
+        // Helper to map API language codes to Enum
+        const mapLangCodeToEnum = (code: string): Language => {
+          switch (code) {
+            case "en": return Language.ENGLISH;
+            case "si": return Language.SINHALA;
+            case "ta": return Language.TAMIL;
+            default: return Language.ENGLISH;
+          }
+        };
+
+        // Helper to map API question types to Redux types
+        const mapApiTypeToRedux = (type: string): string => {
+          const typeMap: Record<string, string> = {
+            "TEXT_FIELD": "text",
+            "RADIO": "radio",
+            "DROPDOWN": "dropdown",
+            "CHECKBOX": "checkboxes",
+            "DATE_PICKER": "date",
+            "TIME_PICKER": "time",
+            "NUMBER": "number",
+            "CONSENT": "consent",
+          };
+          return typeMap[type] || "text";
+        };
+
+        // Map supported languages
+        const supportedLanguages = (apiData.supported_languages || []).map(mapLangCodeToEnum);
+
+        // Map questions
+        const questions: ReduxQuestion[] = (apiData.questions || []).map((q: any) => ({
+          id: q.identifier || `q_${Date.now()}_${Math.random()}`,
+          questionIdentifier: q.identifier,
+          questionType: mapApiTypeToRedux(q.question_type),
+          questionTitle: {
+            english: q.question_text?.en || "",
+            sinhala: q.question_text?.si || "",
+            tamil: q.question_text?.ta || "",
+          },
+          isRequired: q.is_required,
+          createdAt: Date.now(),
+          answerOptions: (q.options || []).map((opt: any) => ({
+            text: {
+              english: opt.option_text?.en || "",
+              sinhala: opt.option_text?.si || "",
+              tamil: opt.option_text?.ta || "",
+            },
+            code: opt.value,
+          })),
+        }));
+
+        // Map form data
+        const formData: QuestionnaireFormData = {
+          questionnaireName: apiData.questionnaire_name || "",
+          distributionMediums: Array.isArray(apiData.distribution_mediums) 
+            ? apiData.distribution_mediums 
+            : typeof apiData.distribution_mediums === 'string' 
+              ? [apiData.distribution_mediums] // Handle if string
+              : [],
+          template: (apiData.template_id === "68c29669868c9c2693fb91a2" ? "template01" : apiData.template_id) || "template01",
+          surveyTitle: {
+            en: apiData.survey_title?.en || "",
+            si: apiData.survey_title?.si || "",
+            ta: apiData.survey_title?.ta || "",
+          },
+          description: {
+            en: apiData.description?.en || "",
+            si: apiData.description?.si || "",
+            ta: apiData.description?.ta || "",
+          },
+          supportedLanguages,
+          questions,
+        };
+
+        dispatch(loadQuestionnaireData({
+          formData,
+          activeLanguage: Language.ENGLISH,
+          hasUnsavedChanges: false,
+          lastSaved: Date.now(),
+          isAutoSaving: false,
+          draftId: id,
+          editingId: id,
+        }));
+
+        navigate("/questionnaires/new-questionnaire", { state: { isEditing: true } });
+      } else {
+        setSnackbar({
+          open: true,
+          message: response.error || "Failed to load questionnaire details",
+          severity: "error",
+        });
+      }
+    } catch (error) {
+      console.error("Error loading questionnaire:", error);
+      setSnackbar({
+        open: true,
+        message: "Error loading questionnaire details",
+        severity: "error",
+      });
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
   const columns: GridColDef[] = [
     {
       field: "name",
@@ -623,6 +743,7 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
       renderCell: (params: GridRenderCellParams<TableRowData>) => (
         <Box display="flex" gap={0.5} justifyContent="center">
          
+         
           <Tooltip 
             title={
               params.row.distributionUrl 
@@ -663,6 +784,20 @@ function ViewReports({ tableData: propTableData }: QuestionnaireTableProps) {
               <VisibilityOutlinedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
+           {params.row.status === "DRAFT" && (
+            <Tooltip title="Edit Questionnaire" arrow placement="top">
+              <IconButton
+                size="small"
+                sx={{ color: "text.secondary" }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleEditClick(params.row.id);
+                }}
+              >
+                <EditOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
         </Box>
       ),
     },
